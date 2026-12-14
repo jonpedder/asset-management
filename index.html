@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
-  <link rel="stylesheet" href="./styles/app.css?v=20261214-9">
+  <link rel="stylesheet" href="./styles/app.css?v=20261214-10">
   <script type="module" src="https://js.arcgis.com/5.1/"></script>
-  <script type="module" src="./src/app.js?v=20261214-9"></script>
+  <script type="module" src="./src/app.js?v=20261214-10"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">Skip to operational workspace</a>
@@ -120,7 +120,8 @@
         </div>
       </section>
       <section id="nerisPanel" role="tabpanel" aria-labelledby="nerisTab" class="inventory-content neris-panel" hidden>
-        <div class="neris-controls">
+        <button id="nerisFiltersToggle" class="neris-filter-toggle" type="button" aria-expanded="true" aria-controls="nerisFilterContent"><span>Discovery filters</span><span class="neris-filter-toggle-icon" aria-hidden="true">▾</span></button>
+        <div id="nerisFilterContent" class="neris-controls">
           <p class="neris-readonly"><strong>Read-only public reference:</strong> candidates never enter editable Resources and no NERIS service writes are made.</p>
           <label>Incident address or ZIP<input id="nerisOrigin" type="search" placeholder="Address or ZIP" autocomplete="postal-code"></label>
           <div class="neris-actions"><button id="nerisLocate" class="btn btn-quiet" type="button">Locate address</button><button id="nerisMyLocation" class="btn btn-quiet" type="button">My Location</button></div>

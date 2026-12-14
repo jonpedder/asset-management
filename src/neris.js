@@ -12,6 +12,12 @@ const state = { ready:false, config:null, map:null, view:null, origin:null, disc
 let sdk = null;
 
 function setStatus(message, error = false) { const node = byId("nerisStatus"); if (!node) return; node.textContent = message; node.dataset.tone = error ? "error" : "neutral"; }
+function setNerisFiltersExpanded(expanded) {
+  const toggle=byId("nerisFiltersToggle"), content=byId("nerisFilterContent");
+  if (!toggle || !content) return;
+  toggle.setAttribute("aria-expanded",String(expanded)); content.hidden=!expanded;
+  const icon=toggle.querySelector(".neris-filter-toggle-icon"); if (icon) icon.textContent=expanded?"▾":"▸";
+}
 function checkedRings() { return [...document.querySelectorAll('#nerisRingChoices input:checked')].map(input => Number(input.value)).filter(Number.isFinite).sort((a,b)=>a-b); }
 function selectedOptions() { return [...byId("nerisApparatusType").selectedOptions].map(option => option.value); }
 function preserveSelection() { const select = byId("nerisApparatusType"); state.selectedTypes = reconcileNerisApparatusSelection(state.selectedTypes, [...select.options].map(option => option.value), selectedOptions()); updateTypeCount(); }
@@ -135,7 +141,7 @@ async function discover() {
         const distance=haversineMiles(origin.geometry,feature.geometry);
         sdk.stationDistanceLayer.add(new sdk.Graphic({geometry:feature.geometry,attributes:{DistanceMiles:distance},symbol:{type:"text",text:`${distance.toFixed(1)} mi`,color:"#f4f7f9",haloColor:"#071824",haloSize:1.5,yoffset:-22,font:{size:9,weight:"bold"}}}));
       }
-      sdk.stationLayer.visible=true; renderCandidates();
+      sdk.stationLayer.visible=true; renderCandidates(); setNerisFiltersExpanded(false);
       await state.view.goTo(sdk.contextLayer.graphics,{padding:55}).catch(()=>{});
       setStatus(`Showing ${allStations.length} NERIS station${allStations.length===1?"":"s"} within the outermost selected range ring. Stations outside that ring are hidden. Distances are straight-line miles from the incident origin. Select a station for details. ${NERIS_AVAILABILITY}`);
       return;
@@ -152,7 +158,7 @@ async function discover() {
     const capped = capNerisCandidates(rankByDrivingTime(applyNerisStationRoutes(raw, routed)), maxCandidates);
     state.candidates = capped.candidates; state.candidateTotal = capped.total; state.truncated = capped.truncated || stationSearchTruncated;
     const matchingStationIds = [...new Set(state.candidates.map(candidate => candidate.stationId).filter(Boolean))];
-    sdk.stationLayer.definitionExpression = sqlIn("neris_id", matchingStationIds); sdk.stationLayer.visible = true; renderCandidates();
+    sdk.stationLayer.definitionExpression = sqlIn("neris_id", matchingStationIds); sdk.stationLayer.visible = true; renderCandidates(); setNerisFiltersExpanded(false);
     await state.view.goTo(sdk.contextLayer.graphics, { padding:55 }).catch(()=>{});
     const fallbackCount = state.candidates.filter(candidate => candidateRankMethod(candidate) !== "drive-time").length;
     const truncation = state.truncated ? ` Results were capped at ${maxCandidates}; narrow the rings or apparatus types for a more complete ranking.` : "";
@@ -196,6 +202,7 @@ export async function initializeNeris({ config, map, view }) {
   const typeResult = await withTimeout(unitsLayer.queryFeatures(typeQuery), 15000, "NERIS apparatus types timed out while loading.");
   state.types=[...new Set(typeResult.features.map(feature=>String(feature.attributes.type||"").trim()).filter(Boolean))].sort(); renderTypeOptions(); renderCandidates();
   byId("nerisApparatusSearch").addEventListener("input",()=>{preserveSelection();renderTypeOptions();}); byId("nerisApparatusType").addEventListener("change",preserveSelection); byId("nerisLocate").addEventListener("click",()=>locateAddress().catch(error=>setStatus(error.message,true))); byId("nerisMyLocation").addEventListener("click",()=>useMyLocation().catch(error=>setStatus(error.message,true))); byId("nerisDiscover").addEventListener("click",discover);
+  byId("nerisFiltersToggle").addEventListener("click",()=>setNerisFiltersExpanded(byId("nerisFiltersToggle").getAttribute("aria-expanded")!=="true"));
   const support=browserLocationSupport(window); byId("nerisMyLocation").disabled=!support.available; if(!support.available)byId("nerisMyLocation").title=LOCATION_MESSAGES[support.reason];
   state.ready=true; setStatus(`Ready. NERIS reference layers are read-only. ${NERIS_AVAILABILITY}`); return { departmentLayer,stationLayer,setVisible:setNerisVisible };
 }
