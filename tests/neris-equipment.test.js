@@ -96,10 +96,10 @@ test('static integration attaches department-wide equipment to every NERIS stati
   assert.match(neris, /createNerisEquipmentContent\(\{CustomContent,unitLayer:unitsLayer\}\)/);
   assert.match(neris, /stationEquipmentContent/);
   assert.match(neris, /popupContent\.push\(sdk\.stationEquipmentContent\)/);
-  assert.match(reference, /stationPopupTemplate\(contactContent, equipmentContent\)/);
-  assert.match(reference, /stationPopupTemplate\(stationContactContent, stationEquipmentContent\)/);
+  assert.match(reference, /stationPopupTemplate\(contactContent, equipmentContent, pdfContent\)/);
+  assert.match(reference, /stationPopupTemplate\(stationContactContent, stationEquipmentContent, stationPdfContent\)/);
   assert.match(styles, /\.neris-equipment__station--selected/);
   assert.match(styles, /\.neris-equipment__unit/);
-  assert.match(index, /styles\/app\.css\?v=20261214-10/);
+  assert.match(index, /styles\/app\.css\?v=\d{8}-\d+/);
   assert.match(index, /src\/app\.js\?v=\d{8}-\d+/);
 });

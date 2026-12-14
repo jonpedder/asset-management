@@ -17,7 +17,7 @@ import { initializeInventoryResizer } from "./panel-resize.js?v=20261106-5";
 import { availableResourcesReport, inventoryGapStatusReport, inventoryGapSummaryReport, isResourceAvailable, reportSummary, resourceFacilityName, resourcesAtFacilitiesReport } from "./report-data.js?v=20261106-3";
 import { buildInventoryReportPdf, loadPdfImage } from "./report-pdf.js?v=20261106-1";
 import { buildGapStatusReportPdf, buildGapSummaryReportPdf } from "./gap-report-pdf.js?v=20261106-2";
-import { getNerisState, initializeNeris, setNerisVisible } from "./neris.js?v=20261214-10";
+import { getNerisState, initializeNeris, setNerisVisible } from "./neris.js?v=20261214-11";
 
 const state = {
   config: null,
@@ -999,7 +999,7 @@ async function main() {
     presentSession();
     const mapContext = await initializeMap(state.config, showDetail, { authenticated: state.signedIn, getResources: allResourceRecords });
     setMockedVisible(elements.mockedToggle.checked);
-    initializeNeris({ config: { ...state.config.neris, portalUrl: state.config.portalUrl }, ...mapContext })
+    initializeNeris({ config: { ...state.config.neris, portalUrl: state.config.portalUrl, branding: state.config.branding }, ...mapContext })
       .then((controller) => { state.nerisController = controller; })
       .catch((error) => {
         elements.nerisTab.hidden = true;

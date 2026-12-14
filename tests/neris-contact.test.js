@@ -158,9 +158,9 @@ test('static integration covers NERIS popup contacts, department ID propagation,
     readFile(new URL('styles/app.css',root),'utf8'), readFile(new URL('index.html',root),'utf8')
   ]);
   assert.equal((neris.match(/createNerisContactContent\(/g) || []).length, 2);
-  assert.match(neris, /content:\[departmentSummaryContent,departmentContactContent\]/);
+  assert.match(neris, /content:\[departmentSummaryContent,departmentContactContent,departmentPdfContent\]/);
   assert.match(neris, /stationContactContent/);
-  assert.match(reference, /popupTemplate:stationPopupTemplate\(contactContent, equipmentContent\)/);
+  assert.match(reference, /popupTemplate:stationPopupTemplate\(contactContent, equipmentContent, pdfContent\)/);
   assert.match(discovery, /departmentId: text\(station\.department_neris_id\)/);
   assert.match(neris, /department_neris_id:candidate\.departmentId/);
   assert.doesNotMatch(moduleSource, /innerHTML/);

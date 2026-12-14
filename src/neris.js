@@ -2,6 +2,7 @@ import { browserLocationSupport, LOCATION_MESSAGES, requestBrowserPosition } fro
 import { createNerisContactContent, createNerisContactResolver } from "./neris-contact.js?v=20261214-1";
 import { createNerisDepartmentContent } from "./neris-department-popup.js?v=20261214-1";
 import { createNerisEquipmentContent } from "./neris-equipment.js?v=20261214-9";
+import { createNerisPopupPdfContent } from "./neris-popup-pdf.js?v=20261214-1";
 import { applyNerisStationRoutes, buildNerisCandidates, candidateRankMethod, capNerisCandidates, DEFAULT_NERIS_RINGS_MILES, DEFAULT_SELECTED_NERIS_RINGS_MILES, NERIS_AVAILABILITY, haversineMiles, rankByDrivingTime, snapshotIncidentOrigin, sqlIn, uniqueNerisStations, unitLabel, withTimeout } from "./neris-discovery.js";
 import { filterNerisApparatusTypes, reconcileNerisApparatusSelection } from "./neris-filter.js";
 import { addNerisReferenceLayers, configureCombinedMapSearch, createNerisDepartmentLayer, createNerisStationLayer, NERIS_DEPARTMENT_TITLE, NERIS_STATION_TITLE } from "./neris-reference.js";
@@ -63,6 +64,7 @@ async function selectCandidate(candidate) {
   const popupContent = [{type:"fields",fieldInfos:[{fieldName:"Type",label:"Apparatus type"},{fieldName:"Station",label:"Station"},{fieldName:"Department",label:"Department"},{fieldName:"Route",label:"Route / fallback"},{fieldName:"Availability",label:"Availability"}]}];
   if (sdk.stationContactContent) popupContent.push(sdk.stationContactContent);
   if (sdk.stationEquipmentContent) popupContent.push(sdk.stationEquipmentContent);
+  if (sdk.stationPdfContent) popupContent.push(sdk.stationPdfContent);
   const stationGraphic = new sdk.Graphic({ geometry:candidate.geometry, symbol:nerisStationSymbol(30), attributes, popupTemplate:{ title:"NERIS apparatus: {Unit}", content:popupContent, outFields:["*"] } });
   sdk.selectionLayer.add(stationGraphic); renderCandidates();
   const targets = [candidate.routeGraphic?.geometry, candidate.geometry, context?.origin?.geometry || state.origin?.geometry].filter(Boolean);
@@ -181,10 +183,12 @@ export async function initializeNeris({ config, map, view }) {
   const departmentContactContent=createNerisContactContent({CustomContent,resolver:contactResolver,mode:"department"});
   const stationContactContent=createNerisContactContent({CustomContent,resolver:contactResolver,mode:"station"});
   const stationEquipmentContent=createNerisEquipmentContent({CustomContent,unitLayer:unitsLayer});
+  const stationPdfContent=createNerisPopupPdfContent({CustomContent,departmentResolver:contactResolver,unitLayer:unitsLayer,mode:"station",branding:config.branding});
+  const departmentPdfContent=createNerisPopupPdfContent({CustomContent,departmentResolver:contactResolver,unitLayer:unitsLayer,mode:"department",branding:config.branding});
   const departmentSummaryContent=createNerisDepartmentContent({CustomContent});
-  departmentLayer.popupTemplate=new PopupTemplate({title:"NERIS Fire Department: {name}",content:[departmentSummaryContent,departmentContactContent],outFields:["*"]});
-  const stationLayer=createNerisStationLayer(FeatureLayer,config,stationContactContent,stationEquipmentContent);
-  stationLayer.popupTemplate=new PopupTemplate({title:"NERIS Fire Station: {station_name}",content:[{type:"fields",fieldInfos:[{fieldName:"neris_id",label:"NERIS station ID"},{fieldName:"address_line_1",label:"Address"},{fieldName:"city",label:"City"},{fieldName:"state",label:"State"},{fieldName:"zip_code",label:"ZIP code"}]},stationContactContent,stationEquipmentContent],outFields:["*"]});
+  departmentLayer.popupTemplate=new PopupTemplate({title:"NERIS Fire Department: {name}",content:[departmentSummaryContent,departmentContactContent,departmentPdfContent],outFields:["*"]});
+  const stationLayer=createNerisStationLayer(FeatureLayer,config,stationContactContent,stationEquipmentContent,stationPdfContent);
+  stationLayer.popupTemplate=new PopupTemplate({title:"NERIS Fire Station: {station_name}",content:[{type:"fields",fieldInfos:[{fieldName:"neris_id",label:"NERIS station ID"},{fieldName:"address_line_1",label:"Address"},{fieldName:"city",label:"City"},{fieldName:"state",label:"State"},{fieldName:"zip_code",label:"ZIP code"}]},stationContactContent,stationEquipmentContent,stationPdfContent],outFields:["*"]});
   addNerisReferenceLayers(map,departmentLayer,stationLayer);
   await withTimeout(Promise.all([departmentLayer.load(),stationLayer.load(),unitsLayer.load()]), 15000, "NERIS reference layers timed out while loading.");
   const stationLayerView=await withTimeout(view.whenLayerView(stationLayer),15000,"NERIS station map view timed out while loading.");
@@ -192,10 +196,10 @@ export async function initializeNeris({ config, map, view }) {
   const stationDistanceLayer=new GraphicsLayer({title:"NERIS station distances",listMode:"hide"});
   const selectionLayer=new GraphicsLayer({title:"Selected NERIS candidate",listMode:"hide"});
   map.addMany([contextLayer,stationDistanceLayer,selectionLayer]);
-  sdk={FeatureLayer,GraphicsLayer,Graphic,Point,Circle,FeatureSet,RouteParameters,locator,route,...helpers,departmentLayer,stationLayer,stationLayerView,unitsLayer,contextLayer,stationDistanceLayer,selectionLayer,stationContactContent,stationEquipmentContent};
+  sdk={FeatureLayer,GraphicsLayer,Graphic,Point,Circle,FeatureSet,RouteParameters,locator,route,...helpers,departmentLayer,stationLayer,stationLayerView,unitsLayer,contextLayer,stationDistanceLayer,selectionLayer,stationContactContent,stationEquipmentContent,stationPdfContent};
   window.__esriLayers[NERIS_DEPARTMENT_TITLE]=departmentLayer; window.__esriLayers[NERIS_STATION_TITLE]=stationLayer;
   const search=byId("combinedMapSearch");
-  try { await search?.componentOnReady?.(); configureCombinedMapSearch(search,departmentLayer,stationLayer,{departmentSummaryContent,departmentContactContent,stationContactContent,stationEquipmentContent}); }
+  try { await search?.componentOnReady?.(); configureCombinedMapSearch(search,departmentLayer,stationLayer,{departmentSummaryContent,departmentContactContent,departmentPdfContent,stationContactContent,stationEquipmentContent,stationPdfContent}); }
   catch (error) { console.warn("Combined NERIS map search unavailable",error); }
   const rings=(config.ringsMiles || DEFAULT_NERIS_RINGS_MILES).map(Number); byId("nerisRingChoices").replaceChildren(...rings.map(miles=>{const label=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.value=String(miles);input.checked=DEFAULT_SELECTED_NERIS_RINGS_MILES.includes(miles);label.append(input,document.createTextNode(`${miles} mi`));return label;}));
   const typeQuery=unitsLayer.createQuery(); typeQuery.where="type IS NOT NULL"; typeQuery.outFields=["type"]; typeQuery.returnDistinctValues=true; typeQuery.returnGeometry=false; typeQuery.orderByFields=["type"];
