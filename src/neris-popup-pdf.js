@@ -80,9 +80,9 @@ export function createNerisPopupPdfContent({ CustomContent, departmentResolver, 
   if (typeof departmentResolver !== 'function') throw new TypeError('A NERIS department resolver is required.');
   const creator = input => {
     const station = input?.graphic?.attributes || input?.attributes || input || {};
-    const root = documentRef.createElement('section'); root.className = 'neris-popup-pdf'; root.setAttribute('data-neris-popup-pdf', 'true');
-    const button = documentRef.createElement('button'); button.type = 'button'; button.className = 'neris-popup-pdf__button'; button.textContent = 'Download complete popup PDF';
-    const status = documentRef.createElement('p'); status.className = 'neris-popup-pdf__status'; status.setAttribute('role', 'status'); status.textContent = 'Includes station details, department profile, contact, staffing, services, equipment, and operational notices.';
+    const root = documentRef.createElement('section'); root.className = 'neris-popup-pdf'; root.setAttribute('data-neris-popup-pdf', 'true'); root.setAttribute('style', 'display:grid;gap:4px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(175,195,207,.25);');
+    const button = documentRef.createElement('button'); button.type = 'button'; button.className = 'neris-popup-pdf__button'; button.textContent = 'Download complete popup PDF'; button.setAttribute('style', 'width:100%;min-height:34px;border:1px solid #f2a900;background:#f2a900;color:#071824;font:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:7px 10px;');
+    const status = documentRef.createElement('p'); status.className = 'neris-popup-pdf__status'; status.setAttribute('role', 'status'); status.setAttribute('style', 'margin:6px 0 0;color:#afc3cf;font-size:11px;line-height:1.4;'); status.textContent = 'Includes station details, department profile, contact, staffing, services, equipment, and operational notices.';
     button.addEventListener('click', async () => {
       button.disabled = true; button.setAttribute('aria-busy', 'true'); button.textContent = 'Building PDF…'; status.textContent = 'Reading the latest NERIS popup details…';
       try {
