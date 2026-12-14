@@ -41,6 +41,7 @@ test("main page has no import dialog and places a square settings cog at the far
   assert.doesNotMatch(html, /id="importButton"/); assert.doesNotMatch(html, /id="importDialog"/); assert.doesNotMatch(html, /id="csvFile"/);
   assert.match(html, /id="reportType"[\s\S]*class="operational-nav"[\s\S]*id="serviceStatus"[\s\S]*id="lastUpdated"[\s\S]*id="sessionChip"[\s\S]*id="signInButton"[\s\S]*id="signOutButton"[\s\S]*id="settingsLink"/); assert.match(html, /class="settings-cog"/); assert.match(html, /class="sr-only">Settings<\/span>/); assert.match(html, /class="header-powered">Powered by ArcGIS Maps SDK for JavaScript/);
   assert.doesNotMatch(html, /class="status-strip"/); assert.match(html, /class="header-data-status"/);
+  assert.match(html, /Inventory map<\/a><a class="btn nav-button" href="https:\/\/jonpedder\.github\.io\/resource-asset-management\/index\.html"/); assert.match(html, /Resource Request<\/a>/); assert.match(html, /aria-label="Open Resource Request app in a new tab"/);
   assert.match(html, /id="resourceTab"[\s\S]*id="resourceCount"[\s\S]*id="facilityTab"[\s\S]*id="facilityCount"/);
   assert.match(html, /id="bulkHeading">Bulk facility assignment[\s\S]*id="resetSortOrder"[\s\S]*Reset sort order/);
   assert.match(html, /class="resource-sort-toolbar"/); assert.match(html, /class="resource-sort-toolbar facility-sort-toolbar"/); assert.match(html, /id="resourceRows"[\s\S]*colspan="2"/); assert.match(html, /id="facilityRows"[\s\S]*colspan="1"/);
