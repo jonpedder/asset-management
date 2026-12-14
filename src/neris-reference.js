@@ -32,8 +32,8 @@ function stationPopupTemplate(contactContent, equipmentContent, pdfContent) {
     outFields:["*"]
   };
   appendNerisContactContent(template, contactContent);
-  appendNerisEquipmentContent(template, equipmentContent);
   if (pdfContent) template.content = [...template.content, pdfContent];
+  appendNerisEquipmentContent(template, equipmentContent);
   return template;
 }
 

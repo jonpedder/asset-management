@@ -25,6 +25,8 @@ test('static integration adds an accessible PDF action to NERIS popups and the b
   assert.match(neris, /stationPdfContent/);
   assert.match(neris, /departmentPdfContent/);
   assert.match(reference, /stationPdfContent/);
+  assert.match(neris, /stationContactContent,stationPdfContent,stationEquipmentContent/);
+  assert.match(reference, /appendNerisContactContent\(template, contactContent\);[\s\S]*if \(pdfContent\)[\s\S]*appendNerisEquipmentContent\(template, equipmentContent\);/);
   assert.match(moduleSource, /Download complete popup PDF/);
   assert.match(moduleSource, /aria-busy/);
   assert.match(moduleSource, /buildInventoryReportPdf/);
