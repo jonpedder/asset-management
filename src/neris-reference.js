@@ -1,18 +1,73 @@
+import { appendNerisContactContent } from "./neris-contact.js?v=20261214-1";
+import { appendNerisEquipmentContent } from "./neris-equipment.js?v=20261214-1";
 import { nerisDepartmentRenderer, nerisDepartmentSymbol, nerisStationRenderer, nerisStationSymbol } from "./neris-symbols.js";
+
 export const NERIS_DEPARTMENT_TITLE = "NERIS Fire Departments";
 export const NERIS_STATION_TITLE = "NERIS Fire Stations";
 export const NERIS_STATION_RESULTS_TITLE = "NERIS Matching Stations";
 export const NERIS_DEPARTMENT_SEARCH_FIELDS = Object.freeze(["name", "neris_id", "city", "state", "zip_code"]);
 export const NERIS_STATION_SEARCH_FIELDS = Object.freeze(["station_name", "neris_id", "address_line_1", "city", "state", "zip_code"]);
-const stationOptions = (config) => ({ url:`${config.serviceUrl.replace(/\/$/, "")}/${Number(config.stationLayerId)}`, outFields:["*"], visible:false, legendEnabled:true, popupEnabled:true, renderer:nerisStationRenderer(), popupTemplate:{ title:"NERIS Fire Station: {station_name}", content:[{type:"fields",fieldInfos:[{fieldName:"neris_id",label:"NERIS station ID"},{fieldName:"address_line_1",label:"Address"},{fieldName:"city",label:"City"},{fieldName:"state",label:"State"},{fieldName:"zip_code",label:"ZIP code"}]}] } });
-export function createNerisDepartmentLayer(FeatureLayer, config) { return new FeatureLayer({ portalItem:{ id:config.itemId }, layerId:Number(config.departmentLayerId), title:NERIS_DEPARTMENT_TITLE, visible:false, listMode:"show", legendEnabled:true, popupEnabled:true, renderer:nerisDepartmentRenderer(), popupTemplate:{ title:"NERIS Fire Department: {name}", content:[{ type:"fields", fieldInfos:[{fieldName:"neris_id",label:"NERIS department ID"},{fieldName:"city",label:"City"},{fieldName:"state",label:"State"},{fieldName:"zip_code",label:"ZIP code"}] }] } }); }
-export function createNerisStationLayer(FeatureLayer, config) { return new FeatureLayer({ ...stationOptions(config), title:NERIS_STATION_TITLE, listMode:"show" }); }
-export function createNerisStationResultLayer(FeatureLayer, config) { return new FeatureLayer({ ...stationOptions(config), title:NERIS_STATION_RESULTS_TITLE, listMode:"hide", legendEnabled:false }); }
+
+function departmentPopupTemplate(summaryContent, contactContent) {
+  const template = {
+    title:"NERIS Fire Department: {name}",
+    content: summaryContent ? [summaryContent] : [{ type:"fields", fieldInfos:[
+      {fieldName:"neris_id",label:"NERIS department ID"}, {fieldName:"city",label:"City"},
+      {fieldName:"state",label:"State"}, {fieldName:"zip_code",label:"ZIP code"}
+    ] }],
+    outFields:["*"]
+  };
+  return appendNerisContactContent(template, contactContent);
+}
+
+function stationPopupTemplate(contactContent, equipmentContent) {
+  const template = {
+    title:"NERIS Fire Station: {station_name}",
+    content:[{ type:"fields", fieldInfos:[
+      {fieldName:"neris_id",label:"NERIS station ID"}, {fieldName:"address_line_1",label:"Address"},
+      {fieldName:"city",label:"City"}, {fieldName:"state",label:"State"}, {fieldName:"zip_code",label:"ZIP code"}
+    ] }],
+    outFields:["*"]
+  };
+  appendNerisContactContent(template, contactContent);
+  return appendNerisEquipmentContent(template, equipmentContent);
+}
+
+export function createNerisDepartmentLayer(FeatureLayer, config) {
+  return new FeatureLayer({
+    portalItem:{ id:config.itemId }, layerId:Number(config.departmentLayerId), title:NERIS_DEPARTMENT_TITLE,
+    visible:false, listMode:"show", legendEnabled:true, popupEnabled:true,
+    renderer:nerisDepartmentRenderer(), popupTemplate:departmentPopupTemplate()
+  });
+}
+
+export function createNerisStationLayer(FeatureLayer, config, contactContent, equipmentContent) {
+  return new FeatureLayer({
+    url:`${config.serviceUrl.replace(/\/$/, "")}/${Number(config.stationLayerId)}`, outFields:["*"],
+    title:NERIS_STATION_TITLE, visible:false, listMode:"show", legendEnabled:true, popupEnabled:true,
+    renderer:nerisStationRenderer(), popupTemplate:stationPopupTemplate(contactContent, equipmentContent)
+  });
+}
+
 export function addNerisReferenceLayers(map, departmentLayer, stationLayer) { map.addMany([departmentLayer, stationLayer], 0); }
-export function configureCombinedMapSearch(search, departmentLayer, stationLayer) {
+
+export function configureCombinedMapSearch(search, departmentLayer, stationLayer, { departmentSummaryContent, departmentContactContent, stationContactContent, stationEquipmentContent } = {}) {
   if (!search) return null;
   search.includeDefaultSourcesDisabled = false;
   search.searchAllDisabled = false;
-  search.sources = [{ layer:departmentLayer, name:NERIS_DEPARTMENT_TITLE, placeholder:"Department name, NERIS ID, city, state, or ZIP", searchFields:[...NERIS_DEPARTMENT_SEARCH_FIELDS], displayField:"name", outFields:["*"], exactMatch:false, suggestionsEnabled:true, minSuggestCharacters:2, zoomScale:50000, resultSymbol:nerisDepartmentSymbol(28) }, { layer:stationLayer, name:NERIS_STATION_TITLE, placeholder:"Station name, NERIS ID, address, city, state, or ZIP", searchFields:[...NERIS_STATION_SEARCH_FIELDS], displayField:"station_name", outFields:["*"], exactMatch:false, suggestionsEnabled:true, minSuggestCharacters:2, zoomScale:24000, resultSymbol:nerisStationSymbol(28) }];
+  search.sources = [
+    {
+      layer:departmentLayer, name:NERIS_DEPARTMENT_TITLE, placeholder:"Department name, NERIS ID, city, state, or ZIP",
+      searchFields:[...NERIS_DEPARTMENT_SEARCH_FIELDS], displayField:"name", outFields:["*"], exactMatch:false,
+      suggestionsEnabled:true, minSuggestCharacters:2, zoomScale:50000, resultSymbol:nerisDepartmentSymbol(28),
+      popupTemplate:departmentPopupTemplate(departmentSummaryContent, departmentContactContent)
+    },
+    {
+      layer:stationLayer, name:NERIS_STATION_TITLE, placeholder:"Station name, NERIS ID, address, city, state, or ZIP",
+      searchFields:[...NERIS_STATION_SEARCH_FIELDS], displayField:"station_name", outFields:["*"], exactMatch:false,
+      suggestionsEnabled:true, minSuggestCharacters:2, zoomScale:24000, resultSymbol:nerisStationSymbol(28),
+      popupTemplate:stationPopupTemplate(stationContactContent, stationEquipmentContent)
+    }
+  ];
   return search;
 }

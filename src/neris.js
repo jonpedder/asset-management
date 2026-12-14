@@ -1,4 +1,7 @@
-import { browserLocationSupport, LOCATION_MESSAGES, requestBrowserPosition } from "./browser-location.js";
+import { browserLocationSupport, LOCATION_MESSAGES, requestBrowserPosition } from "./browser-location.js?v=20261214-1";
+import { createNerisContactContent, createNerisContactResolver } from "./neris-contact.js?v=20261214-1";
+import { createNerisDepartmentContent } from "./neris-department-popup.js?v=20261214-1";
+import { createNerisEquipmentContent } from "./neris-equipment.js?v=20261214-1";
 import { applyNerisStationRoutes, buildNerisCandidates, candidateRankMethod, capNerisCandidates, DEFAULT_NERIS_RINGS_MILES, DEFAULT_SELECTED_NERIS_RINGS_MILES, NERIS_AVAILABILITY, haversineMiles, rankByDrivingTime, snapshotIncidentOrigin, sqlIn, uniqueNerisStations, unitLabel, withTimeout } from "./neris-discovery.js";
 import { filterNerisApparatusTypes, reconcileNerisApparatusSelection } from "./neris-filter.js";
 import { addNerisReferenceLayers, configureCombinedMapSearch, createNerisDepartmentLayer, createNerisStationLayer, NERIS_DEPARTMENT_TITLE, NERIS_STATION_TITLE } from "./neris-reference.js";
@@ -33,18 +36,28 @@ function renderCandidates() {
   if (!state.candidates.length) { const empty = document.createElement("p"); empty.className = "neris-empty"; empty.textContent = "No NERIS candidates have been ranked."; list.append(empty); }
 }
 function drawContext(origin = state.origin, rings = checkedRings()) {
-  if (!sdk || !origin) return;
+  if (!sdk || !origin) return null;
   sdk.contextLayer.removeAll();
   for (const miles of rings) sdk.contextLayer.add(new sdk.Graphic({ geometry:new sdk.Circle({ center:origin.geometry, radius:miles, radiusUnit:"miles", geodesic:true }), symbol:{ type:"simple-fill", color:[242,169,0,.025], outline:{ color:[242,169,0,.65], width:1, style:"short-dot" } }, attributes:{ Ring:`${miles} miles` } }));
-  sdk.contextLayer.add(new sdk.Graphic({ geometry:origin.geometry, symbol:{ type:"simple-marker", style:"diamond", color:"#d9364f", size:12, outline:{color:"#fff",width:2} }, attributes:{ Name:origin.address } }));
+  const originGraphic = new sdk.Graphic({
+    geometry:origin.geometry,
+    symbol:{ type:"simple-marker", style:"diamond", color:"#d9364f", size:12, outline:{color:"#fff",width:2} },
+    attributes:{ Name:origin.address, Source:origin.source || "Entered address or ZIP" },
+    popupTemplate:{ title:"Incident origin", content:[{type:"fields",fieldInfos:[{fieldName:"Name",label:"Location"},{fieldName:"Source",label:"Origin source"}]}] }
+  });
+  sdk.contextLayer.add(originGraphic);
+  return originGraphic;
 }
 async function selectCandidate(candidate) {
   state.selected = candidate; sdk.selectionLayer.removeAll();
   const context = state.discoveryContext;
   drawContext(context?.origin || state.origin, context?.rings || checkedRings());
-  const attributes = { Unit:unitLabel(candidate.unit), Type:candidate.apparatusType, Station:candidate.stationName, Department:candidate.departmentName, Route:Number.isFinite(Number(candidate.driveTimeMinutes)) ? `${Number(candidate.driveDistanceMiles).toFixed(1)} miles / ${Number(candidate.driveTimeMinutes).toFixed(0)} minutes` : `${candidate.distanceMiles.toFixed(1)} miles straight-line`, Availability:NERIS_AVAILABILITY };
+  const attributes = { Unit:unitLabel(candidate.unit), Type:candidate.apparatusType, Station:candidate.stationName, Department:candidate.departmentName, Route:Number.isFinite(Number(candidate.driveTimeMinutes)) ? `${Number(candidate.driveDistanceMiles).toFixed(1)} miles / ${Number(candidate.driveTimeMinutes).toFixed(0)} minutes` : `${candidate.distanceMiles.toFixed(1)} miles straight-line`, Availability:NERIS_AVAILABILITY, neris_id:candidate.stationId, station_name:candidate.stationName, department_neris_id:candidate.departmentId, department_name:candidate.departmentName };
   if (candidate.routeGraphic?.geometry) sdk.selectionLayer.add(new sdk.Graphic({ geometry:candidate.routeGraphic.geometry, symbol:{ type:"simple-line", color:"#f2a900", width:5 }, attributes }));
-  const stationGraphic = new sdk.Graphic({ geometry:candidate.geometry, symbol:nerisStationSymbol(30), attributes, popupTemplate:{ title:"NERIS apparatus: {Unit}", content:[{type:"fields",fieldInfos:[{fieldName:"Type",label:"Apparatus type"},{fieldName:"Station",label:"Station"},{fieldName:"Department",label:"Department"},{fieldName:"Route",label:"Route / fallback"},{fieldName:"Availability",label:"Availability"}]}] } });
+  const popupContent = [{type:"fields",fieldInfos:[{fieldName:"Type",label:"Apparatus type"},{fieldName:"Station",label:"Station"},{fieldName:"Department",label:"Department"},{fieldName:"Route",label:"Route / fallback"},{fieldName:"Availability",label:"Availability"}]}];
+  if (sdk.stationContactContent) popupContent.push(sdk.stationContactContent);
+  if (sdk.stationEquipmentContent) popupContent.push(sdk.stationEquipmentContent);
+  const stationGraphic = new sdk.Graphic({ geometry:candidate.geometry, symbol:nerisStationSymbol(30), attributes, popupTemplate:{ title:"NERIS apparatus: {Unit}", content:popupContent, outFields:["*"] } });
   sdk.selectionLayer.add(stationGraphic); renderCandidates();
   const targets = [candidate.routeGraphic?.geometry, candidate.geometry, context?.origin?.geometry || state.origin?.geometry].filter(Boolean);
   await state.view.goTo(targets, { padding:70, duration:500 }).catch(()=>{});
@@ -61,12 +74,24 @@ async function locateAddress() {
   if (!sdk.geocodeUrl) throw new Error("The portal geocoding helper service is unavailable.");
   const matches = await sdk.locator.addressToLocations(sdk.geocodeUrl, { address:{ SingleLine:address }, outFields:["*"], maxLocations:1, forStorage:false });
   if (!matches.length) throw new Error("No incident location was found.");
-  state.origin = { address:matches[0].address || address, geometry:matches[0].location }; input.value = state.origin.address; drawContext(); await state.view.goTo(state.origin.geometry,{zoom:12}).catch(()=>{}); setStatus(`Incident origin set: ${state.origin.address}`);
+  state.origin = { address:matches[0].address || address, geometry:matches[0].location, source:"Geocoded address or ZIP" }; input.value = state.origin.address;
+  const originGraphic = drawContext(); await state.view.goTo({target:state.origin.geometry,zoom:15},{duration:500}).catch(()=>{});
+  if (originGraphic) await state.view.openPopup({features:[originGraphic],location:state.origin.geometry}).catch(()=>{});
+  setStatus(`Incident origin set: ${state.origin.address}`);
 }
 async function useMyLocation() {
-  const position = await requestBrowserPosition(window), geometry = new sdk.Point({ longitude:position.coords.longitude, latitude:position.coords.latitude, spatialReference:{wkid:4326} });
-  let address = "My Location"; if (sdk.geocodeUrl) try { address = (await sdk.locator.locationToAddress(sdk.geocodeUrl,{location:geometry})).address || address; } catch { /* Coordinates remain usable. */ }
-  state.origin = { address, geometry }; byId("nerisOrigin").value = address; drawContext(); await state.view.goTo(geometry,{zoom:12}).catch(()=>{}); setStatus(`Incident origin set from browser location: ${address}`);
+  const button = byId("nerisMyLocation");
+  button.setAttribute("aria-busy","true"); button.disabled = true; setStatus("Requesting your browser location…");
+  try {
+    const position = await requestBrowserPosition(window), geometry = new sdk.Point({ longitude:position.coords.longitude, latitude:position.coords.latitude, spatialReference:{wkid:4326} });
+    let address = "My Location"; if (sdk.geocodeUrl) try { address = (await sdk.locator.locationToAddress(sdk.geocodeUrl,{location:geometry})).address || address; } catch { /* Coordinates remain usable. */ }
+    state.origin = { address, geometry, source:"Browser location" }; byId("nerisOrigin").value = address;
+    const originGraphic = drawContext(); await state.view.goTo({target:geometry,zoom:15},{duration:500}).catch(()=>{});
+    if (originGraphic) await state.view.openPopup({features:[originGraphic],location:geometry}).catch(()=>{});
+    setStatus(`Incident origin set from browser location: ${address}`);
+  } finally {
+    button.removeAttribute("aria-busy"); button.disabled = !browserLocationSupport(window).available;
+  }
 }
 async function queryByIds(layer, query, chunkSize = 500) {
   const ids = await layer.queryObjectIds(query), rows = [];
@@ -122,14 +147,27 @@ async function discover() {
 export async function initializeNeris({ config, map, view }) {
   if (!config?.enabled) { byId("nerisTab").hidden=true; return null; }
   state.config=config; state.map=map; state.view=view;
-  const [FeatureLayer, GraphicsLayer, Graphic, Point, Circle, FeatureSet, RouteParameters, locator, route] = await $arcgis.import(["@arcgis/core/layers/FeatureLayer.js","@arcgis/core/layers/GraphicsLayer.js","@arcgis/core/Graphic.js","@arcgis/core/geometry/Point.js","@arcgis/core/geometry/Circle.js","@arcgis/core/rest/support/FeatureSet.js","@arcgis/core/rest/support/RouteParameters.js","@arcgis/core/rest/locator.js","@arcgis/core/rest/route.js"]);
+  const [FeatureLayer, GraphicsLayer, Graphic, Point, Circle, FeatureSet, RouteParameters, locator, route, CustomContent, PopupTemplate] = await $arcgis.import(["@arcgis/core/layers/FeatureLayer.js","@arcgis/core/layers/GraphicsLayer.js","@arcgis/core/Graphic.js","@arcgis/core/geometry/Point.js","@arcgis/core/geometry/Circle.js","@arcgis/core/rest/support/FeatureSet.js","@arcgis/core/rest/support/RouteParameters.js","@arcgis/core/rest/locator.js","@arcgis/core/rest/route.js","@arcgis/core/popup/content/CustomContent.js","@arcgis/core/PopupTemplate.js"]);
   const helpers = await portalHelpers(config.portalUrl);
-  const departmentLayer=createNerisDepartmentLayer(FeatureLayer,config), stationLayer=createNerisStationLayer(FeatureLayer,config), unitsLayer=new FeatureLayer({url:`${config.serviceUrl.replace(/\/$/,"")}/${Number(config.unitTableId)}`,outFields:["*"]});
-  addNerisReferenceLayers(map,departmentLayer,stationLayer); await withTimeout(Promise.all([departmentLayer.load(),stationLayer.load(),unitsLayer.load()]), 15000, "NERIS reference layers timed out while loading.");
+  const departmentLayer=createNerisDepartmentLayer(FeatureLayer,config);
+  const unitsLayer=new FeatureLayer({url:`${config.serviceUrl.replace(/\/$/,"")}/${Number(config.unitTableId)}`,outFields:["*"]});
+  const contactResolver=createNerisContactResolver({departmentLayer});
+  const departmentContactContent=createNerisContactContent({CustomContent,resolver:contactResolver,mode:"department"});
+  const stationContactContent=createNerisContactContent({CustomContent,resolver:contactResolver,mode:"station"});
+  const stationEquipmentContent=createNerisEquipmentContent({CustomContent,unitLayer:unitsLayer});
+  const departmentSummaryContent=createNerisDepartmentContent({CustomContent});
+  departmentLayer.popupTemplate=new PopupTemplate({title:"NERIS Fire Department: {name}",content:[departmentSummaryContent,departmentContactContent],outFields:["*"]});
+  const stationLayer=createNerisStationLayer(FeatureLayer,config,stationContactContent,stationEquipmentContent);
+  addNerisReferenceLayers(map,departmentLayer,stationLayer);
+  await withTimeout(Promise.all([departmentLayer.load(),stationLayer.load(),unitsLayer.load()]), 15000, "NERIS reference layers timed out while loading.");
   const contextLayer=new GraphicsLayer({title:"NERIS discovery rings",listMode:"hide"}), selectionLayer=new GraphicsLayer({title:"Selected NERIS candidate",listMode:"hide"}); map.addMany([contextLayer,selectionLayer]);
-  sdk={FeatureLayer,GraphicsLayer,Graphic,Point,Circle,FeatureSet,RouteParameters,locator,route,...helpers,departmentLayer,stationLayer,unitsLayer,contextLayer,selectionLayer};
+  sdk={FeatureLayer,GraphicsLayer,Graphic,Point,Circle,FeatureSet,RouteParameters,locator,route,...helpers,departmentLayer,stationLayer,unitsLayer,contextLayer,selectionLayer,stationContactContent,stationEquipmentContent};
   window.__esriLayers[NERIS_DEPARTMENT_TITLE]=departmentLayer; window.__esriLayers[NERIS_STATION_TITLE]=stationLayer;
-  const search=byId("combinedMapSearch"); try { await search?.componentOnReady?.(); configureCombinedMapSearch(search,departmentLayer,stationLayer); } catch (error) { console.warn("Combined NERIS map search unavailable",error); }
+  const search=byId("combinedMapSearch");
+  try {
+    await search?.componentOnReady?.();
+    configureCombinedMapSearch(search,departmentLayer,stationLayer,{departmentSummaryContent,departmentContactContent,stationContactContent,stationEquipmentContent});
+  } catch (error) { console.warn("Combined NERIS map search unavailable",error); }
   const rings=(config.ringsMiles || DEFAULT_NERIS_RINGS_MILES).map(Number); byId("nerisRingChoices").replaceChildren(...rings.map(miles=>{const label=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.value=String(miles);input.checked=DEFAULT_SELECTED_NERIS_RINGS_MILES.includes(miles);label.append(input,document.createTextNode(`${miles} mi`));return label;}));
   const typeQuery=unitsLayer.createQuery(); typeQuery.where="type IS NOT NULL"; typeQuery.outFields=["type"]; typeQuery.returnDistinctValues=true; typeQuery.returnGeometry=false; typeQuery.orderByFields=["type"];
   const typeResult = await withTimeout(unitsLayer.queryFeatures(typeQuery), 15000, "NERIS apparatus types timed out while loading.");
