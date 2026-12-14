@@ -57,7 +57,7 @@ export function sanitizeConfigOverrides(value) {
 
 export function sanitizeNerisConfig(value) {
   const source = object(value);
-  const safe = pickMap(source, ["enabled", "itemId", "departmentLayerId", "serviceUrl", "stationLayerId", "unitTableId", "maxRouteStations"]);
+  const safe = pickMap(source, ["enabled", "itemId", "departmentLayerId", "serviceUrl", "stationLayerId", "unitTableId", "maxRouteStations", "maxCandidates"]);
   safe.ringsMiles = Array.isArray(source.ringsMiles) ? [...new Set(source.ringsMiles.map(Number).filter(value => Number.isFinite(value) && value > 0))].sort((a,b)=>a-b) : [];
   return safe;
 }
