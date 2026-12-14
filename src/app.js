@@ -875,8 +875,8 @@ function bindEvents() {
   elements.nerisTab.addEventListener("click", () => setInventoryType("neris"));
   const inventoryTabs = [
     { element:elements.resourceTab, type:"resources" },
-    { element:elements.facilityTab, type:"facilities" },
-    { element:elements.nerisTab, type:"neris" }
+    { element:elements.nerisTab, type:"neris" },
+    { element:elements.facilityTab, type:"facilities" }
   ];
   elements.resourceTab.parentElement.addEventListener("keydown", (event) => {
     const current = inventoryTabs.findIndex(entry => entry.element === event.target);

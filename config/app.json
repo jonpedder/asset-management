@@ -52,7 +52,7 @@
   "labels": {
     "inventoryHeading": "Resources & facilities",
     "resourcesTab": "Resources",
-    "facilitiesTab": "Facilities",
+    "facilitiesTab": "Resource Facilities",
     "settingsImport": "Import local CSV",
     "selectionHeading": "Inventory detail"
   },

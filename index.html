@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
   <link rel="stylesheet" href="./styles/app.css?v=20261214-2">
   <script type="module" src="https://js.arcgis.com/5.1/"></script>
-  <script type="module" src="./src/app.js?v=20261214-2"></script>
+  <script type="module" src="./src/app.js?v=20261214-3"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">Skip to operational workspace</a>
@@ -57,8 +57,8 @@
       </div>
       <div class="tabs" role="tablist" aria-label="Inventory type">
         <button id="resourceTab" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="resourcePanel"><span data-label="resourcesTab">Resources</span> <span id="resourceCount" class="count-inline">0</span></button>
-        <button id="facilityTab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="facilityPanel"><span data-label="facilitiesTab">Facilities</span> <span id="facilityCount" class="count-inline">0</span></button>
         <button id="nerisTab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="nerisPanel"><span>NERIS</span> <span id="nerisCandidateCount" class="count-inline">0</span></button>
+        <button id="facilityTab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="facilityPanel"><span data-label="facilitiesTab">Resource Facilities</span> <span id="facilityCount" class="count-inline">0</span></button>
       </div>
       <section id="resourcePanel" role="tabpanel" aria-labelledby="resourceTab" class="inventory-content">
         <section class="bulk-toolbar" aria-labelledby="bulkHeading">
@@ -108,7 +108,7 @@
         <div class="facility-toolbar"><button id="addFacilityButton" class="btn btn-primary" type="button">Add facility</button><p>Creates a service feature only after validation and an explicit Save facility action.</p></div>
         <div class="table-wrap">
           <table>
-            <caption class="sr-only">Facilities inventory</caption>
+            <caption class="sr-only">Resource Facilities inventory</caption>
             <thead><tr><th scope="col"><div class="resource-sort-toolbar facility-sort-toolbar"><span class="resource-sort-label">Sort</span>
               <span class="compact-sort"><span>Facility</span><span class="sort-arrows"><button type="button" data-sort-table="facilities" data-sort-key="name" data-sort-direction="asc" aria-label="Sort facilities by name ascending">▲</button><button type="button" data-sort-table="facilities" data-sort-key="name" data-sort-direction="desc" aria-label="Sort facilities by name descending">▼</button></span></span>
               <span class="compact-sort"><span>Type</span><span class="sort-arrows"><button type="button" data-sort-table="facilities" data-sort-key="type" data-sort-direction="asc" aria-label="Sort facilities by type ascending">▲</button><button type="button" data-sort-table="facilities" data-sort-key="type" data-sort-direction="desc" aria-label="Sort facilities by type descending">▼</button></span></span>
