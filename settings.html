@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071824">
   <title>Settings &amp; Help | Asset Management</title>
-  <link rel="stylesheet" href="./styles/app.css?v=20261214-2"><script type="module" src="https://js.arcgis.com/5.1/"></script><script type="module" src="./src/settings.js?v=20261214-4"></script>
+  <link rel="stylesheet" href="./styles/app.css?v=20261214-2"><script type="module" src="https://js.arcgis.com/5.1/"></script><script type="module" src="./src/settings.js?v=20261214-5"></script>
 </head>
 <body class="settings-body">
 <a class="skip-link" href="#settingsMain">Skip to settings</a>
@@ -20,7 +20,7 @@
     <button id="settingsTab" class="settings-tab active" type="button" role="tab" aria-selected="true" aria-controls="settingsPanel">Settings</button>
     <button id="configurationTab" class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="configurationPanel" tabindex="-1">Configuration</button>
     <button id="helpTab" class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="helpPanel" tabindex="-1">Help &amp; How-to</button>
-    <button id="videoTab" class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="videoPanel" tabindex="-1">Demo Video</button>
+    <button id="videoTab" class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="videoPanel" tabindex="-1">Demo &amp; Tour</button>
   </div>
   <section class="settings-surface">
     <section id="settingsPanel" class="settings-panel" role="tabpanel" aria-labelledby="settingsTab">
@@ -91,7 +91,7 @@
       </div></div>
     </section>
     <section id="videoPanel" class="settings-panel" role="tabpanel" aria-labelledby="videoTab" hidden>
-      <div id="demo-video-guide" class="cfg-card"><h2>Asset Management demonstration</h2><p class="cfg-note">Watch the Asset Management demonstration hosted in Esri Microsoft 365. An authorized Esri account may be required.</p><p><strong>Asset Management (Part1).mp4</strong></p><p><a id="demoVideoLink" class="btn btn-primary" href="https://esriis-my.sharepoint.com/:v:/g/personal/jon7912_esri_com/IQDxcH0YYgkqSYC_4Uo81uMMAVcIuIgwGVf-7kgk9KjLJ64?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&amp;e=xMTq9A" target="_blank" rel="noopener">Open Demo Video - Esri Access ↗</a></p></div>
+      <div id="demo-video-guide" class="cfg-card"><h2>Interactive application walkthrough</h2><p class="cfg-note">Start a guided, step-by-step tour of the complete Asset Management workflow. The walkthrough moves between the inventory and Settings pages, highlights each control, switches tabs for context, and explains Resources, filters, the map, NERIS, facilities, reports, imports, configuration, help, and Resource Request. It does not save edits, geocode, route, or consume credits.</p><p><button id="startInteractiveDemo" class="btn btn-primary" type="button">Start interactive guided demo</button></p><h2>Hosted demonstration video</h2><p class="cfg-note">Watch the Asset Management demonstration hosted in Esri Microsoft 365. An authorized Esri account may be required.</p><p><strong>Asset Management (Part1).mp4</strong></p><p><a id="demoVideoLink" class="btn btn-primary" href="https://esriis-my.sharepoint.com/:v:/g/personal/jon7912_esri_com/IQDxcH0YYgkqSYC_4Uo81uMMAVcIuIgwGVf-7kgk9KjLJ64?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&amp;e=xMTq9A" target="_blank" rel="noopener">Open Demo Video - Esri Access ↗</a></p></div>
     </section>
   </section>
   <footer class="settings-actions"><p id="saveStatus" role="status" aria-live="polite"></p><button id="reset" class="btn btn-quiet" type="button">Reset defaults</button><button id="save" class="btn btn-primary" type="button">Save &amp; reload</button></footer>

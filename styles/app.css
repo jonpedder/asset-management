@@ -232,6 +232,8 @@ td strong { color: var(--app-text); }
 .toast { padding: .8rem 1rem; border: 1px solid var(--app-border); border-left: 4px solid var(--app-blue); background: var(--app-panel-2); box-shadow: var(--app-shadow); font-size: .72rem; }
 .toast.success { border-left-color: var(--app-green); }
 .toast.error { border-left-color: var(--app-red); }
+.guided-tour{position:fixed;z-index:1000;right:20px;bottom:20px;width:min(420px,calc(100vw - 40px));padding:16px;border:2px solid var(--app-accent);background:var(--app-panel);box-shadow:0 16px 48px rgba(0,0,0,.55);color:var(--app-text)}
+.guided-tour__progress{margin:0 0 6px;color:var(--app-accent);font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.guided-tour h2{margin:0;font-size:1.08rem;line-height:1.3}.guided-tour__copy{margin:10px 0 14px;color:var(--app-muted);font-size:.78rem;line-height:1.55}.guided-tour__controls{display:flex;justify-content:flex-end;gap:8px}.guided-tour__controls .btn:first-child{margin-right:auto}.guided-tour-target{position:relative;z-index:999;outline:3px solid var(--app-accent)!important;outline-offset:4px;box-shadow:0 0 0 8px rgba(242,169,0,.2)!important;scroll-margin:110px}
 .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (max-width: 1250px) {
   .workspace { grid-template-columns: minmax(430px,var(--inventory-width,38%)) minmax(350px,1fr); }

@@ -7,7 +7,7 @@ const site = join(root, "site");
 const runtimeFiles = [
   "index.html", "settings.html", "oauth-callback.html", "config/app.json", "styles/app.css",
   "src/app.js", "src/auth.js", "src/config.js", "src/csv.js", "src/demo.js", "src/format.js",
-  "src/help-pdf.js", "src/import-session.js", "src/inventory-operations.js", "src/location.js", "src/map.js", "src/normalize.js", "src/asset-editing.js", "src/facility-editing.js",
+  "src/help-pdf.js", "src/guided-tour.js", "src/import-session.js", "src/inventory-operations.js", "src/location.js", "src/map.js", "src/normalize.js", "src/asset-editing.js", "src/facility-editing.js",
   "src/neris.js", "src/neris-discovery.js", "src/neris-filter.js", "src/neris-reference.js", "src/neris-symbols.js", "src/browser-location.js",
   "src/neris-contact.js", "src/neris-equipment.js", "src/neris-popup-pdf.js", "src/neris-report-pdf.js", "src/neris-department-popup.js", "src/neris-apparatus-symbols.js",
   "src/presentation.js", "src/service-data.js", "src/facility-resource-summary.js", "src/import-geocoding.js", "src/report-data.js", "src/report-pdf.js", "src/gap-report-pdf.js", "src/settings.js", "src/resource-symbols.js", "src/facility-symbols.js", "src/table-sort.js", "src/panel-resize.js",

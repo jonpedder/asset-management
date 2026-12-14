@@ -8,6 +8,7 @@ import { RESOURCE_SYMBOLS } from "./resource-symbols.js?v=20261106-4";
 import { FACILITY_SYMBOL_URL } from "./facility-symbols.js?v=20261106-2";
 import { initializeAuth } from "./auth.js";
 import { applyGeocodeCandidates, buildGeocodePlan } from "./import-geocoding.js?v=20261106-1";
+import { initializeGuidedTour, startGuidedTour } from "./guided-tour.js?v=20261214-1";
 
 const $ = (id) => document.getElementById(id);
 const defaults = {
@@ -390,8 +391,10 @@ $("clearStagedImport").addEventListener("click", () => { clearImportSession(); $
 $("save").addEventListener("click", () => { try { const overrides = values(); validateConfig(mergeConfig(config, overrides)); saveConfigOverrides(overrides); announce("Settings saved. Reloading…"); setTimeout(() => location.reload(), 500); } catch (error) { announce(error.message, "error"); } });
 $("reset").addEventListener("click", () => { clearConfigOverrides(); announce("Browser overrides removed. Reloading…"); setTimeout(() => location.reload(), 400); });
 $("downloadHelpPdf").addEventListener("click", downloadHelp);
+$("startInteractiveDemo").addEventListener("click", startGuidedTour);
 const tabForHash = () => location.hash === "#demo-video-guide" ? "video" : location.hash === "#help" ? "help" : location.hash === "#configuration" ? "configuration" : "settings";
 setTab(tabForHash());
+initializeGuidedTour({ page:"settings" });
 window.addEventListener("hashchange", () => setTab(tabForHash()));
 
 (async () => {
