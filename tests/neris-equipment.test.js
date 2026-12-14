@@ -44,6 +44,9 @@ test('renders a Facilities-style safe equipment section with every unit and the 
   assert.match(text, /4 reported units across 2 related stations · Metro Fire/);
   for (const expected of ['Station One','selected station','Station Two','Engine 1','Medic 1 / Reserve','Truck 3',malicious,NERIS_EQUIPMENT_WARNING]) assert.match(text, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
   assert.equal(walk(root).some(node => node.tagName === 'IMG' && node.textContent.includes(malicious)), false);
+  const icons=walk(root).filter(node=>node.tagName==='IMG');
+  assert.ok(icons.length>0);assert.ok(icons.every(node=>/width:24px!important/.test(node.attributes.style)));
+  assert.equal(walk(root).filter(node=>node.tagName==='DETAILS').length,2);
   assert.equal(root.attributes['data-neris-equipment'], 'true');
 });
 
@@ -97,6 +100,6 @@ test('static integration attaches department-wide equipment to every NERIS stati
   assert.match(reference, /stationPopupTemplate\(stationContactContent, stationEquipmentContent\)/);
   assert.match(styles, /\.neris-equipment__station--selected/);
   assert.match(styles, /\.neris-equipment__unit/);
-  assert.match(index, /styles\/app\.css\?v=20261214-8/);
-  assert.match(index, /src\/app\.js\?v=20261214-8/);
+  assert.match(index, /styles\/app\.css\?v=20261214-9/);
+  assert.match(index, /src\/app\.js\?v=20261214-9/);
 });

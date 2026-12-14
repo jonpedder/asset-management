@@ -1,7 +1,7 @@
 import { browserLocationSupport, LOCATION_MESSAGES, requestBrowserPosition } from "./browser-location.js?v=20261214-1";
 import { createNerisContactContent, createNerisContactResolver } from "./neris-contact.js?v=20261214-1";
 import { createNerisDepartmentContent } from "./neris-department-popup.js?v=20261214-1";
-import { createNerisEquipmentContent } from "./neris-equipment.js?v=20261214-1";
+import { createNerisEquipmentContent } from "./neris-equipment.js?v=20261214-9";
 import { applyNerisStationRoutes, buildNerisCandidates, candidateRankMethod, capNerisCandidates, DEFAULT_NERIS_RINGS_MILES, DEFAULT_SELECTED_NERIS_RINGS_MILES, NERIS_AVAILABILITY, haversineMiles, rankByDrivingTime, snapshotIncidentOrigin, sqlIn, uniqueNerisStations, unitLabel, withTimeout } from "./neris-discovery.js";
 import { filterNerisApparatusTypes, reconcileNerisApparatusSelection } from "./neris-filter.js";
 import { addNerisReferenceLayers, configureCombinedMapSearch, createNerisDepartmentLayer, createNerisStationLayer, NERIS_DEPARTMENT_TITLE, NERIS_STATION_TITLE } from "./neris-reference.js";

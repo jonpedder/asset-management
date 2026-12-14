@@ -53,6 +53,11 @@ function appendText(documentRef, parent, tag, className, text) {
   return node;
 }
 
+function inlineStyle(node, css) {
+  node.setAttribute('style', css);
+  return node;
+}
+
 function message(documentRef, text) {
   const root = documentRef.createElement('section');
   root.className = 'neris-equipment neris-equipment--unavailable';
@@ -69,41 +74,48 @@ export function buildNerisEquipmentElement(features, { documentRef = globalThis.
   const root = documentRef.createElement('section');
   root.className = 'neris-equipment';
   root.setAttribute('data-neris-equipment', 'true');
-  appendText(documentRef, root, 'h3', 'neris-equipment__heading', 'Department equipment available');
+  inlineStyle(root, 'display:grid;gap:8px;margin:8px 0 0;padding:10px 0 0;border-top:1px solid rgba(175,195,207,.25);font-size:12px;line-height:1.35;');
+  inlineStyle(appendText(documentRef, root, 'h3', 'neris-equipment__heading', 'Department equipment'), 'margin:0;color:#f2a900;font-size:14px;line-height:1.25;');
   const count = groups.reduce((total, group) => total + group.units.length, 0);
-  appendText(documentRef, root, 'p', 'neris-equipment__summary', `${count.toLocaleString()} reported unit${count === 1 ? '' : 's'} across ${groups.length.toLocaleString()} related station${groups.length === 1 ? '' : 's'}${departmentName ? ` · ${departmentName}` : ''}`);
+  inlineStyle(appendText(documentRef, root, 'p', 'neris-equipment__summary', `${count.toLocaleString()} reported unit${count === 1 ? '' : 's'} across ${groups.length.toLocaleString()} related station${groups.length === 1 ? '' : 's'}${departmentName ? ` · ${departmentName}` : ''}`), 'margin:0;color:#afc3cf;font-size:11px;line-height:1.4;');
   for (const group of groups) {
-    const section = documentRef.createElement('section');
+    const section = documentRef.createElement('details');
     section.className = `neris-equipment__station${group.selected ? ' neris-equipment__station--selected' : ''}`;
-    const header = documentRef.createElement('div');
+    inlineStyle(section, `margin:0;border:1px solid ${group.selected ? '#f2a900' : '#28495b'};background:#0c2231;`);
+    const header = documentRef.createElement('summary');
     header.className = 'neris-equipment__station-header';
-    appendText(documentRef, header, 'strong', '', group.stationName);
-    appendText(documentRef, header, 'span', '', `${group.units.length} unit${group.units.length === 1 ? '' : 's'}${group.selected ? ' · selected station' : ''}`);
+    inlineStyle(header, 'cursor:pointer;padding:7px 9px;background:#123247;color:#f4f7f9;font-size:11px;line-height:1.35;');
+    inlineStyle(appendText(documentRef, header, 'strong', '', group.stationName), 'font-size:12px;');
+    inlineStyle(appendText(documentRef, header, 'span', '', ` · ${group.units.length} unit${group.units.length === 1 ? '' : 's'}${group.selected ? ' · selected station' : ''}`), 'color:#afc3cf;font-size:10px;');
     section.append(header);
     const list = documentRef.createElement('ul');
     list.className = 'neris-equipment__list';
+    inlineStyle(list, 'margin:0;padding:0;list-style:none;');
     for (const unit of group.units) {
       const item = documentRef.createElement('li');
       item.className = 'neris-equipment__unit';
+      inlineStyle(item, 'display:flex;align-items:center;gap:8px;padding:7px 9px;border-top:1px solid rgba(175,195,207,.18);min-height:34px;');
       const symbol = nerisApparatusSymbol(unit.type);
       const image = documentRef.createElement('img');
       image.className = 'neris-equipment__icon';
       image.src = symbol.url;
       image.alt = '';
       image.setAttribute('aria-hidden', 'true');
+      inlineStyle(image, 'display:block;width:24px!important;height:24px!important;max-width:24px!important;max-height:24px!important;min-width:24px;object-fit:contain;flex:0 0 24px;');
       const copy = documentRef.createElement('span');
       copy.className = 'neris-equipment__copy';
-      appendText(documentRef, copy, 'strong', '', unit.designation);
+      inlineStyle(copy, 'display:grid;gap:1px;min-width:0;');
+      inlineStyle(appendText(documentRef, copy, 'strong', '', unit.designation), 'font-size:11px;color:#f4f7f9;overflow-wrap:anywhere;');
       const staffing = unit.staffing == null ? '' : ` · Dedicated staffing ${unit.staffing}`;
       const typeLabel = symbol.label === 'Generic NERIS apparatus' ? unit.type.replace(/_/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase()) : symbol.label;
-      appendText(documentRef, copy, 'span', '', `${typeLabel}${staffing}`);
+      inlineStyle(appendText(documentRef, copy, 'span', '', `${typeLabel}${staffing}`), 'color:#afc3cf;font-size:10px;line-height:1.3;');
       item.append(image, copy);
       list.append(item);
     }
     section.append(list);
     root.append(section);
   }
-  appendText(documentRef, root, 'p', 'neris-equipment__warning', NERIS_EQUIPMENT_WARNING);
+  inlineStyle(appendText(documentRef, root, 'p', 'neris-equipment__warning', NERIS_EQUIPMENT_WARNING), 'margin:2px 0 0;padding-top:8px;border-top:1px solid rgba(175,195,207,.18);color:#afc3cf;font-size:10px;line-height:1.4;');
   return root;
 }
 
