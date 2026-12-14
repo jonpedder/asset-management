@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CONFIG_OVERRIDE_KEY, clearConfigOverrides, loadConfig, mergeConfig, readConfigOverrides, saveConfigOverrides } from "../src/config.js";
+import { CONFIG_OVERRIDE_KEY, clearConfigOverrides, loadConfig, mergeConfig, readConfigOverrides, sanitizeNerisConfig, saveConfigOverrides } from "../src/config.js";
 
 function storage() {
   const values = new Map();
@@ -34,4 +34,12 @@ test("loadConfig fetches deployment config and merges local overrides", async ()
   const store = storage(); saveConfigOverrides({ map: { zoom: 13 } }, store);
   const config = await loadConfig("config.json", { storage: store, fetch: async () => ({ ok: true, json: async () => base }) });
   assert.equal(config.map.zoom, 13); assert.equal(config.layers.facilities, 1);
+});
+
+test("NERIS deployment config is sanitized and cannot be replaced by browser overrides", () => {
+  const neris={enabled:true,itemId:"c".repeat(32),departmentLayerId:0,serviceUrl:"https://example.com/FeatureServer",stationLayerId:1,unitTableId:3,ringsMiles:[25,10,25,-1],maxRouteStations:12,maxCandidates:200,token:"discard"};
+  assert.deepEqual(sanitizeNerisConfig(neris).ringsMiles,[10,25]);
+  assert.equal("token" in sanitizeNerisConfig(neris),false);
+  const merged=mergeConfig({...base,neris},{neris:{serviceUrl:"https://evil.example/FeatureServer"}});
+  assert.equal(merged.neris.serviceUrl,neris.serviceUrl);
 });

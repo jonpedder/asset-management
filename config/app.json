@@ -4,7 +4,10 @@
   "webMapItemId": "4cf195324bbb4c65b4defe7ae4b935bc",
   "webMapUrl": "https://publicsafety.maps.arcgis.com/home/item.html?id=4cf195324bbb4c65b4defe7ae4b935bc",
   "serviceUrl": "https://services6.arcgis.com/SdBwj74JF24xKhpX/arcgis/rest/services/Resource_Asset_Management_20261028/FeatureServer",
-  "layers": { "resources": 0, "facilities": 1 },
+  "layers": {
+    "resources": 0,
+    "facilities": 1
+  },
   "oauth": {
     "enabled": true,
     "clientId": "2eURPxapfMdaZiS7",
@@ -12,7 +15,14 @@
     "redirectUrl": "https://jonpedder.github.io/asset-management/",
     "popupCallbackUrl": "https://jonpedder.github.io/asset-management/oauth-callback.html"
   },
-  "map": { "basemap": "dark-gray-vector", "center": { "longitude": -122.3255, "latitude": 37.563 }, "zoom": 10 },
+  "map": {
+    "basemap": "dark-gray-vector",
+    "center": {
+      "longitude": -122.3255,
+      "latitude": 37.563
+    },
+    "zoom": 10
+  },
   "import": {
     "maxFileBytes": 10000000,
     "privacyNote": "The selected file is parsed locally and normalized records remain in sessionStorage for this tab/session. Imported locations are sent to the configured locator only after the operator chooses geocoding and separately accepts an ArcGIS-credit warning; imports are not uploaded to the feature service. Signed-in operators may explicitly save authorized resource or facility edits when the layer allows them; geocoding and service writes may consume services or credits."
@@ -22,14 +32,67 @@
     "subtitle": "Operational inventory preview",
     "logoUrl": "",
     "colors": {
-      "navy": "#003b5c", "background": "#071824", "panel": "#0c2231", "panelAlt": "#123247", "panelStrong": "#173d55",
-      "border": "#28495b", "text": "#f4f7f9", "muted": "#afc3cf", "faint": "#7893a2", "accent": "#f2a900",
-      "accentStrong": "#ffc94c", "blue": "#4fa3d1", "green": "#36b37e", "red": "#e05262", "focus": "#8bd3ff"
+      "navy": "#003b5c",
+      "background": "#071824",
+      "panel": "#0c2231",
+      "panelAlt": "#123247",
+      "panelStrong": "#173d55",
+      "border": "#28495b",
+      "text": "#f4f7f9",
+      "muted": "#afc3cf",
+      "faint": "#7893a2",
+      "accent": "#f2a900",
+      "accentStrong": "#ffc94c",
+      "blue": "#4fa3d1",
+      "green": "#36b37e",
+      "red": "#e05262",
+      "focus": "#8bd3ff"
     }
   },
-  "labels": { "inventoryHeading": "Resources & facilities", "resourcesTab": "Resources", "facilitiesTab": "Facilities", "settingsImport": "Import local CSV", "selectionHeading": "Inventory detail" },
-  "statusColors": { "available": "#36b37e", "limited": "#f2a900", "unavailable": "#e05262", "unknown": "#afc3cf" },
-  "resourceColors": { "current": "#36b37e", "imported": "#f2a900", "mocked": "#e05262", "demo": "#8bd3ff" },
-  "symbols": { "resourceIconUrl": "", "resourceIcons": {}, "facilityIconUrl": "" },
-  "operatorDefaults": { "showMockedPoints": true, "compactInventory": false, "defaultSourceFilter": "" }
+  "labels": {
+    "inventoryHeading": "Resources & facilities",
+    "resourcesTab": "Resources",
+    "facilitiesTab": "Facilities",
+    "settingsImport": "Import local CSV",
+    "selectionHeading": "Inventory detail"
+  },
+  "statusColors": {
+    "available": "#36b37e",
+    "limited": "#f2a900",
+    "unavailable": "#e05262",
+    "unknown": "#afc3cf"
+  },
+  "resourceColors": {
+    "current": "#36b37e",
+    "imported": "#f2a900",
+    "mocked": "#e05262",
+    "demo": "#8bd3ff"
+  },
+  "symbols": {
+    "resourceIconUrl": "",
+    "resourceIcons": {},
+    "facilityIconUrl": ""
+  },
+  "operatorDefaults": {
+    "showMockedPoints": true,
+    "compactInventory": false,
+    "defaultSourceFilter": ""
+  },
+  "neris": {
+    "enabled": true,
+    "itemId": "0ac459746be44023a1b33ba00bb5f628",
+    "departmentLayerId": 0,
+    "serviceUrl": "https://services5.arcgis.com/lPbcyJOcoLyZmvo6/arcgis/rest/services/NERIS%20Public%20Fire%20Departments/FeatureServer",
+    "stationLayerId": 1,
+    "unitTableId": 3,
+    "ringsMiles": [
+      10,
+      25,
+      50,
+      100,
+      200
+    ],
+    "maxRouteStations": 12,
+    "maxCandidates": 200
+  }
 }

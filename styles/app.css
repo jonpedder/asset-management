@@ -102,7 +102,7 @@ button, a, input, select, textarea, summary, [tabindex] { outline-offset: 3px; }
 .panel-header h1, .panel-header h2 { margin: .15rem 0 0; color: var(--app-text); font-size: .88rem; letter-spacing: 0; text-transform: none; }
 .eyebrow { margin: 0; color: var(--app-accent); font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .11em; }
 .count-badge { margin-left: auto; border: 1px solid var(--app-border); padding: .25rem .45rem; color: var(--app-muted); font-size: .65rem; }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; min-height: 59px; background: #0d3045; border-bottom: 1px solid #31566b; }
+.tabs { display: grid; grid-template-columns: repeat(3,1fr); min-height: 59px; background: #0d3045; border-bottom: 1px solid #31566b; }
 .tab { min-height: 59px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--app-muted); font-size: .78rem; font-weight: 700; cursor: pointer; }
 .tab.active { border-bottom-color: var(--app-accent); color: var(--app-accent); background: var(--app-panel-3); }
 .count-inline { padding: .1rem .35rem; margin-left: .25rem; border: 1px solid currentColor; font-size: .62rem; }
@@ -415,3 +415,30 @@ td strong { color: var(--app-text); }
 .confirmation-dialog p { color: var(--app-muted); line-height: 1.5; }
 .dialog-actions { justify-content: flex-end; }
 @media (max-width: 760px) { .facility-toolbar { align-items: flex-start; flex-direction: column; } }
+
+/* Read-only NERIS apparatus discovery */
+.neris-panel { overflow: hidden; }
+.neris-controls { display: grid; gap: .55rem; padding: .7rem; border-bottom: 1px solid var(--app-border); background: var(--app-bg); }
+.neris-controls label { color: var(--app-muted); font-size: .66rem; font-weight: 700; }
+.neris-controls label input, .neris-controls label select { margin-top: .25rem; }
+.neris-controls select[multiple] { min-height: 118px; }
+.neris-controls fieldset { margin: 0; padding: .45rem .55rem; border: 1px solid var(--app-border); }
+.neris-controls legend { padding: 0 .25rem; color: var(--app-accent); font-size: .65rem; font-weight: 700; }
+.neris-actions, .neris-rings { display: flex; flex-wrap: wrap; gap: .4rem; }
+.neris-actions .btn { flex: 1 1 120px; }
+.neris-rings label { display: inline-flex; align-items: center; gap: .25rem; padding: .25rem .35rem; border: 1px solid var(--app-border); }
+.neris-rings input { margin: 0; accent-color: var(--app-accent); }
+.neris-readonly, .neris-status, .neris-count, .neris-warning, .neris-credit-note { margin: 0; font-size: .64rem; line-height: 1.45; }
+.neris-credit-note { color: var(--app-muted); }
+.neris-readonly { padding: .5rem; border-left: 3px solid var(--app-blue); background: rgba(79,163,209,.08); color: var(--app-muted); }
+.neris-status, .neris-count { color: var(--app-muted); }
+.neris-status[data-tone="error"] { color: var(--app-red); }
+.neris-warning { color: var(--app-accent); font-weight: 700; }
+.neris-candidates { min-height: 0; overflow: auto; flex: 1; padding: .55rem; }
+.neris-candidate { width: 100%; display: grid; gap: .2rem; margin-bottom: .45rem; padding: .65rem; border: 1px solid var(--app-border); border-left: 3px solid var(--app-blue); background: var(--app-panel-alt); color: var(--app-text); text-align: left; cursor: pointer; }
+.neris-candidate:hover, .neris-candidate:focus-visible, .neris-candidate.selected { border-left-color: var(--app-accent); background: var(--app-panel-3); outline: none; }
+.neris-candidate-heading { color: var(--app-text); font-size: .76rem; font-weight: 700; }
+.neris-candidate-type { color: var(--app-accent); font-size: .64rem; font-weight: 700; }
+.neris-candidate-meta { white-space: pre-line; color: var(--app-muted); font-size: .62rem; line-height: 1.45; }
+.neris-candidate .neris-warning { font-size: .6rem; }
+.neris-empty { padding: 1.5rem .5rem; color: var(--app-muted); text-align: center; font-size: .7rem; }

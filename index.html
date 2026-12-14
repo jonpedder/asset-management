@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
-  <link rel="stylesheet" href="./styles/app.css?v=20261106-21">
+  <link rel="stylesheet" href="./styles/app.css?v=20261120-1">
   <script type="module" src="https://js.arcgis.com/5.1/"></script>
-  <script type="module" src="./src/app.js?v=20261106-30"></script>
+  <script type="module" src="./src/app.js?v=20261120-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">Skip to operational workspace</a>
@@ -58,6 +58,7 @@
       <div class="tabs" role="tablist" aria-label="Inventory type">
         <button id="resourceTab" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="resourcePanel"><span data-label="resourcesTab">Resources</span> <span id="resourceCount" class="count-inline">0</span></button>
         <button id="facilityTab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="facilityPanel"><span data-label="facilitiesTab">Facilities</span> <span id="facilityCount" class="count-inline">0</span></button>
+        <button id="nerisTab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="nerisPanel"><span>NERIS</span> <span id="nerisCandidateCount" class="count-inline">0</span></button>
       </div>
       <section id="resourcePanel" role="tabpanel" aria-labelledby="resourceTab" class="inventory-content">
         <section class="bulk-toolbar" aria-labelledby="bulkHeading">
@@ -118,13 +119,30 @@
           </table>
         </div>
       </section>
-      <button id="inventoryResizeHandle" class="inventory-resize-handle" type="button" role="separator" aria-orientation="vertical" aria-label="Resize resource and facility lists" title="Drag to resize lists. Use Left and Right arrow keys for keyboard resizing. Double-click to reset."><span aria-hidden="true">⋮</span></button>
+      <section id="nerisPanel" role="tabpanel" aria-labelledby="nerisTab" class="inventory-content neris-panel" hidden>
+        <div class="neris-controls">
+          <p class="neris-readonly"><strong>Read-only public reference:</strong> candidates never enter editable Resources and no NERIS service writes are made.</p>
+          <label>Incident address or ZIP<input id="nerisOrigin" type="search" placeholder="Address or ZIP" autocomplete="postal-code"></label>
+          <div class="neris-actions"><button id="nerisLocate" class="btn btn-quiet" type="button">Locate address</button><button id="nerisMyLocation" class="btn btn-quiet" type="button">My Location</button></div>
+          <label>Search apparatus types<input id="nerisApparatusSearch" type="search" placeholder="Filter types" autocomplete="off"></label>
+          <label>Apparatus types<select id="nerisApparatusType" multiple size="6" aria-describedby="nerisApparatusCounts"></select></label>
+          <span id="nerisApparatusCounts" class="neris-count" aria-live="polite">0 selected · 0 matching</span>
+          <fieldset><legend>Distance rings</legend><div id="nerisRingChoices" class="neris-rings"></div></fieldset>
+          <button id="nerisDiscover" class="btn btn-primary" type="button">Discover</button>
+          <p class="neris-credit-note">Address lookup and drive-time ranking can consume organization geocoding and routing credits. Routing is limited to the nearest configured stations.</p>
+          <p id="nerisStatus" class="neris-status" role="status" aria-live="polite">Preparing NERIS public reference data…</p>
+          <p class="neris-warning">Availability unverified — contact the owning agency.</p>
+        </div>
+        <div id="nerisCandidateList" class="neris-candidates" aria-live="polite"></div>
+      </section>
+      <button id="inventoryResizeHandle" class="inventory-resize-handle" type="button" role="separator" aria-orientation="vertical" aria-label="Resize resource, facility, and NERIS lists" title="Drag to resize lists. Use Left and Right arrow keys for keyboard resizing. Double-click to reset."><span aria-hidden="true">⋮</span></button>
     </section>
 
     <section class="map-panel" aria-label="Operational map">
       <arcgis-map id="mapView">
         <arcgis-zoom slot="top-left"></arcgis-zoom>
         <arcgis-home slot="top-left"></arcgis-home>
+        <arcgis-expand slot="top-right" expand-icon="search" expand-tooltip="Search addresses and NERIS"><arcgis-search id="combinedMapSearch"></arcgis-search></arcgis-expand>
         <arcgis-expand slot="top-right" expand-icon="basemap" expand-tooltip="Basemaps"><arcgis-basemap-gallery></arcgis-basemap-gallery></arcgis-expand>
         <arcgis-expand slot="top-right" expand-icon="layers" expand-tooltip="Layers"><arcgis-layer-list></arcgis-layer-list></arcgis-expand>
         <arcgis-expand slot="top-right" expand-icon="legend" expand-tooltip="Legend"><arcgis-legend></arcgis-legend></arcgis-expand>

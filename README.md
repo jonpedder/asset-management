@@ -5,6 +5,8 @@ Static operational resource and facility inventory with browser-local CSV stagin
 ## Features
 
 - ArcGIS Maps SDK for JavaScript 5.1 CDN with `$arcgis.import`
+- Read-only NERIS apparatus discovery with incident address/My Location, searchable multi-select types, distance rings, per-station route deduplication, drive-time ranking with straight-line fallback, candidate map selection, and explicit availability warning
+- NERIS Fire Departments and Fire Stations reference layers plus combined address/place and NERIS map search; public item/service IDs are deployment-managed in `config/app.json`
 - Anonymous service access attempt plus optional full-page ArcGIS OAuth redirect sign-in
 - Explicit, authorized Resources updates and complete Facilities add/update/remove using loaded SDK FeatureLayers and capability gates
 - Accessible inventory table with combined search/source/facility/city/ZIP filters, persistent checkbox selection, details, map selection, and source provenance

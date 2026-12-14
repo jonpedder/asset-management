@@ -17,6 +17,7 @@ import { initializeInventoryResizer } from "./panel-resize.js?v=20261106-5";
 import { availableResourcesReport, inventoryGapStatusReport, inventoryGapSummaryReport, isResourceAvailable, reportSummary, resourceFacilityName, resourcesAtFacilitiesReport } from "./report-data.js?v=20261106-3";
 import { buildInventoryReportPdf, loadPdfImage } from "./report-pdf.js?v=20261106-1";
 import { buildGapStatusReportPdf, buildGapSummaryReportPdf } from "./gap-report-pdf.js?v=20261106-2";
+import { getNerisState, initializeNeris, setNerisVisible } from "./neris.js?v=20261120-1";
 
 const state = {
   config: null,
@@ -45,14 +46,15 @@ const state = {
   selectedResourceIds: new Set(),
   visibleResourceIds: [],
   resourceSort: { key: null, direction: "asc" },
-  facilitySort: { key: null, direction: "asc" }
+  facilitySort: { key: null, direction: "asc" },
+  nerisController: null
 };
 
 const byId = (id) => document.getElementById(id);
 const elements = {};
 
 function cacheElements() {
-  ["workspace", "inventoryResizeHandle", "systemStatus", "authStatus", "serviceStatus", "sessionChip", "sessionDot", "sessionUser", "sessionState", "signInButton", "signOutButton", "demoButton", "reportType", "exportReportButton", "resourceSearch", "sourceFilter", "facilityFilter", "cityFilter", "zipFilter", "clearFilters", "activeFilters", "bulkFacility", "bulkPreview", "bulkStatus", "applyBulkFacility", "bulkToggle", "bulkContent", "resetSortOrder", "selectedCount", "selectAllVisible", "resourceRows", "facilityRows", "addFacilityButton", "inventoryCount", "resourceCount", "facilityCount", "resourceTab", "facilityTab", "resourcePanel", "facilityPanel", "detailPanel", "detailClose", "detail", "verifiedRecords", "verifiedQuantity", "importedRecords", "importedQuantity", "coverageMetric", "mockedToggle", "lastUpdated", "mapMessage", "toastRegion", "removeFacilityDialog", "removeFacilityMessage", "confirmRemoveFacility", "cancelRemoveFacility"].forEach((id) => { elements[id] = byId(id); });
+  ["workspace", "inventoryResizeHandle", "systemStatus", "authStatus", "serviceStatus", "sessionChip", "sessionDot", "sessionUser", "sessionState", "signInButton", "signOutButton", "demoButton", "reportType", "exportReportButton", "resourceSearch", "sourceFilter", "facilityFilter", "cityFilter", "zipFilter", "clearFilters", "activeFilters", "bulkFacility", "bulkPreview", "bulkStatus", "applyBulkFacility", "bulkToggle", "bulkContent", "resetSortOrder", "selectedCount", "selectAllVisible", "resourceRows", "facilityRows", "addFacilityButton", "inventoryCount", "resourceCount", "facilityCount", "resourceTab", "facilityTab", "nerisTab", "resourcePanel", "facilityPanel", "nerisPanel", "detailPanel", "detailClose", "detail", "verifiedRecords", "verifiedQuantity", "importedRecords", "importedQuantity", "coverageMetric", "mockedToggle", "lastUpdated", "mapMessage", "toastRegion", "removeFacilityDialog", "removeFacilityMessage", "confirmRemoveFacility", "cancelRemoveFacility"].forEach((id) => { elements[id] = byId(id); });
 }
 
 function setStatus(message, tone = "neutral") {
@@ -645,13 +647,14 @@ async function applyBulkFacility() {
 function setInventoryType(type) {
   if (state.inventoryType !== type && state.selectedId) closeDetailPanel();
   state.inventoryType = type;
-  const resources = type === "resources";
-  elements.resourceTab.setAttribute("aria-selected", resources);
-  elements.facilityTab.setAttribute("aria-selected", !resources);
-  elements.resourceTab.classList.toggle("active", resources);
-  elements.facilityTab.classList.toggle("active", !resources);
-  elements.resourcePanel.hidden = !resources;
-  elements.facilityPanel.hidden = resources;
+  for (const name of ["resource", "facility", "neris"]) {
+    const active = type === ({ resource:"resources", facility:"facilities", neris:"neris" })[name];
+    elements[`${name}Tab`].setAttribute("aria-selected", String(active));
+    elements[`${name}Tab`].tabIndex = active ? 0 : -1;
+    elements[`${name}Tab`].classList.toggle("active", active);
+    elements[`${name}Panel`].hidden = !active;
+  }
+  setNerisVisible(type === "neris");
 }
 
 function renderAll() {
@@ -869,6 +872,20 @@ function bindEvents() {
   elements.mockedToggle.addEventListener("change", () => setMockedVisible(elements.mockedToggle.checked));
   elements.resourceTab.addEventListener("click", () => setInventoryType("resources"));
   elements.facilityTab.addEventListener("click", () => setInventoryType("facilities"));
+  elements.nerisTab.addEventListener("click", () => setInventoryType("neris"));
+  const inventoryTabs = [
+    { element:elements.resourceTab, type:"resources" },
+    { element:elements.facilityTab, type:"facilities" },
+    { element:elements.nerisTab, type:"neris" }
+  ];
+  elements.resourceTab.parentElement.addEventListener("keydown", (event) => {
+    const current = inventoryTabs.findIndex(entry => entry.element === event.target);
+    if (current < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === "Home" ? 0 : event.key === "End" ? inventoryTabs.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + inventoryTabs.length) % inventoryTabs.length;
+    setInventoryType(inventoryTabs[next].type);
+    inventoryTabs[next].element.focus();
+  });
   elements.addFacilityButton.addEventListener("click", () => showFacilityEditor("add"));
   elements.detailClose.addEventListener("click", closeDetailPanel);
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && elements.detailPanel.classList.contains("open") && !elements.removeFacilityDialog.open) closeDetailPanel(); });
@@ -965,6 +982,7 @@ async function main() {
   cacheElements();
   initializeInventoryResizer({ workspace: elements.workspace, handle: elements.inventoryResizeHandle });
   bindEvents();
+  setInventoryType(state.inventoryType);
   try {
     state.config = await loadConfig("./config/app.json");
     applyPresentation(state.config);
@@ -979,14 +997,23 @@ async function main() {
     elements.authStatus.textContent = auth.signedIn ? "Authenticated session found" : auth.oauthConfigured ? "Not signed in · OAuth configured" : "OAuth not configured";
     elements.signInButton.disabled = !auth.oauthConfigured;
     presentSession();
-    await initializeMap(state.config, showDetail, { authenticated: state.signedIn, getResources: allResourceRecords });
+    const mapContext = await initializeMap(state.config, showDetail, { authenticated: state.signedIn, getResources: allResourceRecords });
     setMockedVisible(elements.mockedToggle.checked);
+    initializeNeris({ config: { ...state.config.neris, portalUrl: state.config.portalUrl }, ...mapContext })
+      .then((controller) => { state.nerisController = controller; })
+      .catch((error) => {
+        elements.nerisTab.hidden = true;
+        elements.nerisPanel.hidden = true;
+        console.warn("NERIS initialization failed", error);
+        toast(`NERIS public reference is unavailable: ${error.message}`, "error");
+      });
     window.__app = {
       version: "1.2.0-facility-crud-map-placement",
       getState: () => ({ ...state, resources: [...state.resources], facilities: [...state.facilities], imported: [...state.imported] }),
       loadOperationalData,
       showDetail,
-      setMockedVisible
+      setMockedVisible,
+      getNerisState
     };
     await attemptInitialAccess();
     renderAll();

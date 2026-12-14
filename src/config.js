@@ -55,6 +55,13 @@ export function sanitizeConfigOverrides(value) {
   return result;
 }
 
+export function sanitizeNerisConfig(value) {
+  const source = object(value);
+  const safe = pickMap(source, ["enabled", "itemId", "departmentLayerId", "serviceUrl", "stationLayerId", "unitTableId", "maxRouteStations"]);
+  safe.ringsMiles = Array.isArray(source.ringsMiles) ? [...new Set(source.ringsMiles.map(Number).filter(value => Number.isFinite(value) && value > 0))].sort((a,b)=>a-b) : [];
+  return safe;
+}
+
 function mergeObjects(base, overrides) { return { ...object(base), ...object(overrides) }; }
 export function mergeConfig(baseValue, overrideValue) {
   const base = object(baseValue);
@@ -70,6 +77,7 @@ export function mergeConfig(baseValue, overrideValue) {
     statusColors: mergeObjects(base.statusColors, overrides.statusColors),
     resourceColors: mergeObjects(base.resourceColors, overrides.resourceColors),
     symbols: { ...mergeObjects(base.symbols, overrides.symbols), resourceIcons: mergeObjects(base.symbols?.resourceIcons, overrides.symbols?.resourceIcons) },
+    neris: sanitizeNerisConfig(base.neris),
     operatorDefaults: mergeObjects(base.operatorDefaults, overrides.operatorDefaults)
   };
 }
@@ -100,6 +108,14 @@ export function validateConfig(config) {
   if (!/^[a-f0-9]{32}$/i.test(config.featureServiceItemId || "")) throw new Error("Feature service item ID must contain 32 hexadecimal characters.");
   if (!/^[a-f0-9]{32}$/i.test(config.webMapItemId || "")) throw new Error("Web map item ID must contain 32 hexadecimal characters.");
   for (const key of ["resources", "facilities"]) if (!Number.isInteger(Number(config.layers?.[key])) || Number(config.layers[key]) < 0) throw new Error(`Invalid ${key} layer index.`);
+  if (config.neris?.enabled) {
+    if (!/^https:\/\//i.test(config.neris.serviceUrl || "")) throw new Error("NERIS service URL must use HTTPS.");
+    if (!/^[a-f0-9]{32}$/i.test(config.neris.itemId || "")) throw new Error("NERIS department item ID must contain 32 hexadecimal characters.");
+    for (const key of ["departmentLayerId", "stationLayerId", "unitTableId"]) if (!Number.isInteger(Number(config.neris[key])) || Number(config.neris[key]) < 0) throw new Error(`Invalid NERIS ${key}.`);
+    if (!Array.isArray(config.neris.ringsMiles) || !config.neris.ringsMiles.length || config.neris.ringsMiles.some(value => !Number.isFinite(Number(value)) || Number(value) <= 0)) throw new Error("NERIS rings must contain positive mile values.");
+    if (!Number.isInteger(Number(config.neris.maxRouteStations)) || Number(config.neris.maxRouteStations) < 1 || Number(config.neris.maxRouteStations) > 50) throw new Error("NERIS maxRouteStations must be between 1 and 50.");
+    if (!Number.isInteger(Number(config.neris.maxCandidates)) || Number(config.neris.maxCandidates) < 1 || Number(config.neris.maxCandidates) > 1000) throw new Error("NERIS maxCandidates must be between 1 and 1000.");
+  }
   const { longitude, latitude } = config.map?.center || {};
   if (!Number.isFinite(Number(longitude)) || !Number.isFinite(Number(latitude))) throw new Error("Map center must contain numeric longitude and latitude.");
   if (!Number.isFinite(Number(config.map?.zoom)) || Number(config.map.zoom) < 0 || Number(config.map.zoom) > 23) throw new Error("Map zoom must be between 0 and 23.");
