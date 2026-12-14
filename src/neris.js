@@ -158,6 +158,7 @@ export async function initializeNeris({ config, map, view }) {
   const departmentSummaryContent=createNerisDepartmentContent({CustomContent});
   departmentLayer.popupTemplate=new PopupTemplate({title:"NERIS Fire Department: {name}",content:[departmentSummaryContent,departmentContactContent],outFields:["*"]});
   const stationLayer=createNerisStationLayer(FeatureLayer,config,stationContactContent,stationEquipmentContent);
+  stationLayer.popupTemplate=new PopupTemplate({title:"NERIS Fire Station: {station_name}",content:[{type:"fields",fieldInfos:[{fieldName:"neris_id",label:"NERIS station ID"},{fieldName:"address_line_1",label:"Address"},{fieldName:"city",label:"City"},{fieldName:"state",label:"State"},{fieldName:"zip_code",label:"ZIP code"}]},stationContactContent,stationEquipmentContent],outFields:["*"]});
   addNerisReferenceLayers(map,departmentLayer,stationLayer);
   await withTimeout(Promise.all([departmentLayer.load(),stationLayer.load(),unitsLayer.load()]), 15000, "NERIS reference layers timed out while loading.");
   const contextLayer=new GraphicsLayer({title:"NERIS discovery rings",listMode:"hide"}), selectionLayer=new GraphicsLayer({title:"Selected NERIS candidate",listMode:"hide"}); map.addMany([contextLayer,selectionLayer]);
