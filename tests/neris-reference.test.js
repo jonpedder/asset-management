@@ -25,7 +25,7 @@ test("NERIS integration remains outside editable Resources and uses 5.1 imports"
   assert.match(html,/Resource Facilities/);
   assert.match(html,/id="nerisShowAllStations"/);
   assert.match(html,/id="nerisFiltersToggle"[^>]*aria-expanded="true"[^>]*aria-controls="nerisFilterContent"/);
-  assert.match(neris,/setNerisFiltersExpanded\(false\)/);assert.match(neris,/neris-filter-toggle-icon/);
+  assert.match(neris,/setNerisFiltersExpanded\(false\)/);assert.match(neris,/neris-filter-toggle-icon/);assert.match(neris,/expanded\?"−":"\+"/);assert.match(neris,/Collapse NERIS discovery filters/);assert.match(neris,/Expand NERIS discovery filters/);
   assert.match(neris,/stationLayerView\.filter=\{geometry:origin\.geometry,distance:Math\.max\(\.\.\.rings\)/);
   assert.match(neris,/text:`\$\{distance\.toFixed\(1\)\} mi`/);
   assert.match(neris,/Stations outside that ring are hidden/);

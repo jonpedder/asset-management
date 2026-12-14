@@ -17,7 +17,8 @@ function setNerisFiltersExpanded(expanded) {
   const toggle=byId("nerisFiltersToggle"), content=byId("nerisFilterContent");
   if (!toggle || !content) return;
   toggle.setAttribute("aria-expanded",String(expanded)); content.hidden=!expanded;
-  const icon=toggle.querySelector(".neris-filter-toggle-icon"); if (icon) icon.textContent=expanded?"▾":"▸";
+  const action=expanded?"Collapse NERIS discovery filters":"Expand NERIS discovery filters"; toggle.setAttribute("aria-label",action); toggle.title=action;
+  const icon=toggle.querySelector(".neris-filter-toggle-icon"); if (icon) icon.textContent=expanded?"−":"+";
 }
 function checkedRings() { return [...document.querySelectorAll('#nerisRingChoices input:checked')].map(input => Number(input.value)).filter(Number.isFinite).sort((a,b)=>a-b); }
 function selectedOptions() { return [...byId("nerisApparatusType").selectedOptions].map(option => option.value); }
