@@ -23,4 +23,8 @@ test("NERIS integration remains outside editable Resources and uses 5.1 imports"
   assert.ok(html.indexOf('id="resourceTab"') < html.indexOf('id="nerisTab"'));
   assert.ok(html.indexOf('id="nerisTab"') < html.indexOf('id="facilityTab"'));
   assert.match(html,/Resource Facilities/);
+  assert.match(html,/id="nerisShowAllStations"/);
+  assert.match(neris,/stationLayerView\.filter=\{geometry:origin\.geometry,distance:Math\.max\(\.\.\.rings\)/);
+  assert.match(neris,/text:`\$\{distance\.toFixed\(1\)\} mi`/);
+  assert.match(neris,/Stations outside that ring are hidden/);
 });

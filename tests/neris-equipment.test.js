@@ -97,6 +97,6 @@ test('static integration attaches department-wide equipment to every NERIS stati
   assert.match(reference, /stationPopupTemplate\(stationContactContent, stationEquipmentContent\)/);
   assert.match(styles, /\.neris-equipment__station--selected/);
   assert.match(styles, /\.neris-equipment__unit/);
-  assert.match(index, /styles\/app\.css\?v=20261214-5/);
-  assert.match(index, /src\/app\.js\?v=20261214-7/);
+  assert.match(index, /styles\/app\.css\?v=20261214-8/);
+  assert.match(index, /src\/app\.js\?v=20261214-8/);
 });

@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
-  <link rel="stylesheet" href="./styles/app.css?v=20261214-5">
+  <link rel="stylesheet" href="./styles/app.css?v=20261214-8">
   <script type="module" src="https://js.arcgis.com/5.1/"></script>
-  <script type="module" src="./src/app.js?v=20261214-7"></script>
+  <script type="module" src="./src/app.js?v=20261214-8"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">Skip to operational workspace</a>
@@ -127,6 +127,7 @@
           <label>Search apparatus types<input id="nerisApparatusSearch" type="search" placeholder="Filter types" autocomplete="off"></label>
           <label>Apparatus types<select id="nerisApparatusType" multiple size="6" aria-describedby="nerisApparatusCounts"></select></label>
           <span id="nerisApparatusCounts" class="neris-count" aria-live="polite">0 selected · 0 matching</span>
+          <label class="neris-station-option"><input id="nerisShowAllStations" type="checkbox"> Show all stations when no apparatus type is selected</label>
           <fieldset><legend>Distance rings</legend><div id="nerisRingChoices" class="neris-rings"></div></fieldset>
           <button id="nerisDiscover" class="btn btn-primary" type="button">Discover</button>
           <p class="neris-credit-note">Address lookup and drive-time ranking can consume organization geocoding and routing credits. Routing is limited to the nearest configured stations.</p>

@@ -8,7 +8,7 @@ import { addNerisReferenceLayers, configureCombinedMapSearch, createNerisDepartm
 import { nerisStationSymbol } from "./neris-symbols.js";
 
 const byId = id => document.getElementById(id);
-const state = { ready:false, config:null, map:null, view:null, origin:null, discoveryContext:null, types:[], selectedTypes:new Set(), candidates:[], selected:null };
+const state = { ready:false, config:null, map:null, view:null, origin:null, discoveryContext:null, types:[], selectedTypes:new Set(), candidates:[], selected:null, showingAllStations:false, allStationCount:0 };
 let sdk = null;
 
 function setStatus(message, error = false) { const node = byId("nerisStatus"); if (!node) return; node.textContent = message; node.dataset.tone = error ? "error" : "neutral"; }
@@ -22,7 +22,7 @@ function formatMetric(value, suffix, places = 0) { const number = Number(value);
 function candidateKey(candidate) { return `${candidate?.stationId || ""}::${candidate?.unitId || ""}`; }
 
 function renderCandidates() {
-  const list = byId("nerisCandidateList"); list.replaceChildren(); byId("nerisCandidateCount").textContent = state.candidates.length;
+  const list = byId("nerisCandidateList"); list.replaceChildren(); byId("nerisCandidateCount").textContent = state.showingAllStations ? state.allStationCount : state.candidates.length;
   state.candidates.forEach((candidate, index) => {
     const selected = candidateKey(candidate) === candidateKey(state.selected);
     const button = document.createElement("button"); button.type = "button"; button.className = `neris-candidate${selected ? " selected" : ""}`; button.setAttribute("aria-pressed", String(selected));
@@ -33,7 +33,7 @@ function renderCandidates() {
     const warning = document.createElement("span"); warning.className = "neris-warning"; warning.textContent = NERIS_AVAILABILITY;
     button.append(heading, type, meta, warning); button.addEventListener("click", () => selectCandidate(candidate)); list.append(button);
   });
-  if (!state.candidates.length) { const empty = document.createElement("p"); empty.className = "neris-empty"; empty.textContent = "No NERIS candidates have been ranked."; list.append(empty); }
+  if (!state.candidates.length) { const empty = document.createElement("p"); empty.className = "neris-empty"; empty.textContent = state.showingAllStations ? `${state.allStationCount} NERIS station${state.allStationCount===1?" is":"s are"} shown on the map within the selected range rings.` : "No NERIS candidates have been ranked."; list.append(empty); }
 }
 function drawContext(origin = state.origin, rings = checkedRings()) {
   if (!sdk || !origin) return null;
@@ -119,11 +119,28 @@ async function discover() {
   try {
     preserveSelection();
     const origin = snapshotIncidentOrigin(state.origin); if (!origin) throw new Error("Set the incident origin with an address/ZIP or My Location.");
-    const apparatusTypes = [...state.selectedTypes], rings = checkedRings(); if (!apparatusTypes.length) throw new Error("Choose at least one apparatus type."); if (!rings.length) throw new Error("Choose at least one discovery ring.");
+    const apparatusTypes = [...state.selectedTypes], rings = checkedRings();
+    const showAllStations = byId("nerisShowAllStations").checked;
+    if (!apparatusTypes.length && !showAllStations) throw new Error("Choose at least one apparatus type, or enable Show all stations.");
+    if (!rings.length) throw new Error("Choose at least one discovery ring.");
     state.discoveryContext = { origin, rings:[...rings] };
-    state.selected = null; sdk.selectionLayer.removeAll(); drawContext(origin, rings); setStatus("Finding stations and matching apparatus…");
+    state.selected = null; sdk.selectionLayer.removeAll(); sdk.stationDistanceLayer.removeAll(); drawContext(origin, rings); setStatus("Finding stations within the selected range rings…");
     const query = sdk.stationLayer.createQuery(); query.geometry=origin.geometry; query.distance=Math.max(...rings); query.units="miles"; query.spatialRelationship="intersects"; query.outFields=["neris_id","station_name","address_line_1","city","state","zip_code","department_neris_id","department_name"]; query.returnGeometry=true; query.outSpatialReference={wkid:4326};
     const allStations = await queryByIds(sdk.stationLayer, query); if (!allStations.length) throw new Error("No NERIS stations were found in the selected rings.");
+    if (!apparatusTypes.length) {
+      state.showingAllStations=true; state.allStationCount=allStations.length; state.candidates=[]; state.candidateTotal=0; state.truncated=false;
+      sdk.stationLayer.definitionExpression="1=1";
+      sdk.stationLayerView.filter={geometry:origin.geometry,distance:Math.max(...rings),units:"miles",spatialRelationship:"intersects"};
+      for (const feature of allStations) {
+        const distance=haversineMiles(origin.geometry,feature.geometry);
+        sdk.stationDistanceLayer.add(new sdk.Graphic({geometry:feature.geometry,attributes:{DistanceMiles:distance},symbol:{type:"text",text:`${distance.toFixed(1)} mi`,color:"#f4f7f9",haloColor:"#071824",haloSize:1.5,yoffset:-22,font:{size:9,weight:"bold"}}}));
+      }
+      sdk.stationLayer.visible=true; renderCandidates();
+      await state.view.goTo(sdk.contextLayer.graphics,{padding:55}).catch(()=>{});
+      setStatus(`Showing ${allStations.length} NERIS station${allStations.length===1?"":"s"} within the outermost selected range ring. Stations outside that ring are hidden. Distances are straight-line miles from the incident origin. Select a station for details. ${NERIS_AVAILABILITY}`);
+      return;
+    }
+    state.showingAllStations=false; state.allStationCount=0; sdk.stationLayerView.filter=null;
     const maxCandidates = Number(state.config.maxCandidates || 200);
     const stations = [...allStations].sort((a,b) => haversineMiles(origin.geometry,a.geometry) - haversineMiles(origin.geometry,b.geometry)).slice(0, maxCandidates);
     const stationSearchTruncated = allStations.length > stations.length;
@@ -140,8 +157,11 @@ async function discover() {
     const fallbackCount = state.candidates.filter(candidate => candidateRankMethod(candidate) !== "drive-time").length;
     const truncation = state.truncated ? ` Results were capped at ${maxCandidates}; narrow the rings or apparatus types for a more complete ranking.` : "";
     setStatus(`Ranked ${state.candidates.length} apparatus units. Routes were solved once per station; ${fallbackCount} candidate${fallbackCount===1?"":"s"} use straight-line fallback.${truncation} ${NERIS_AVAILABILITY}`);
-  } catch (error) { state.candidates=[]; renderCandidates(); setStatus(error.message || "NERIS discovery failed.", true); }
-  finally { restoreControls(); }
+  } catch (error) {
+    state.candidates=[]; state.showingAllStations=false; state.allStationCount=0;
+    if (sdk?.stationLayerView) sdk.stationLayerView.filter=null;
+    sdk?.stationDistanceLayer?.removeAll(); renderCandidates(); setStatus(error.message || "NERIS discovery failed.", true);
+  } finally { restoreControls(); }
 }
 
 export async function initializeNeris({ config, map, view }) {
@@ -161,14 +181,16 @@ export async function initializeNeris({ config, map, view }) {
   stationLayer.popupTemplate=new PopupTemplate({title:"NERIS Fire Station: {station_name}",content:[{type:"fields",fieldInfos:[{fieldName:"neris_id",label:"NERIS station ID"},{fieldName:"address_line_1",label:"Address"},{fieldName:"city",label:"City"},{fieldName:"state",label:"State"},{fieldName:"zip_code",label:"ZIP code"}]},stationContactContent,stationEquipmentContent],outFields:["*"]});
   addNerisReferenceLayers(map,departmentLayer,stationLayer);
   await withTimeout(Promise.all([departmentLayer.load(),stationLayer.load(),unitsLayer.load()]), 15000, "NERIS reference layers timed out while loading.");
-  const contextLayer=new GraphicsLayer({title:"NERIS discovery rings",listMode:"hide"}), selectionLayer=new GraphicsLayer({title:"Selected NERIS candidate",listMode:"hide"}); map.addMany([contextLayer,selectionLayer]);
-  sdk={FeatureLayer,GraphicsLayer,Graphic,Point,Circle,FeatureSet,RouteParameters,locator,route,...helpers,departmentLayer,stationLayer,unitsLayer,contextLayer,selectionLayer,stationContactContent,stationEquipmentContent};
+  const stationLayerView=await withTimeout(view.whenLayerView(stationLayer),15000,"NERIS station map view timed out while loading.");
+  const contextLayer=new GraphicsLayer({title:"NERIS discovery rings",listMode:"hide"});
+  const stationDistanceLayer=new GraphicsLayer({title:"NERIS station distances",listMode:"hide"});
+  const selectionLayer=new GraphicsLayer({title:"Selected NERIS candidate",listMode:"hide"});
+  map.addMany([contextLayer,stationDistanceLayer,selectionLayer]);
+  sdk={FeatureLayer,GraphicsLayer,Graphic,Point,Circle,FeatureSet,RouteParameters,locator,route,...helpers,departmentLayer,stationLayer,stationLayerView,unitsLayer,contextLayer,stationDistanceLayer,selectionLayer,stationContactContent,stationEquipmentContent};
   window.__esriLayers[NERIS_DEPARTMENT_TITLE]=departmentLayer; window.__esriLayers[NERIS_STATION_TITLE]=stationLayer;
   const search=byId("combinedMapSearch");
-  try {
-    await search?.componentOnReady?.();
-    configureCombinedMapSearch(search,departmentLayer,stationLayer,{departmentSummaryContent,departmentContactContent,stationContactContent,stationEquipmentContent});
-  } catch (error) { console.warn("Combined NERIS map search unavailable",error); }
+  try { await search?.componentOnReady?.(); configureCombinedMapSearch(search,departmentLayer,stationLayer,{departmentSummaryContent,departmentContactContent,stationContactContent,stationEquipmentContent}); }
+  catch (error) { console.warn("Combined NERIS map search unavailable",error); }
   const rings=(config.ringsMiles || DEFAULT_NERIS_RINGS_MILES).map(Number); byId("nerisRingChoices").replaceChildren(...rings.map(miles=>{const label=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.value=String(miles);input.checked=DEFAULT_SELECTED_NERIS_RINGS_MILES.includes(miles);label.append(input,document.createTextNode(`${miles} mi`));return label;}));
   const typeQuery=unitsLayer.createQuery(); typeQuery.where="type IS NOT NULL"; typeQuery.outFields=["type"]; typeQuery.returnDistinctValues=true; typeQuery.returnGeometry=false; typeQuery.orderByFields=["type"];
   const typeResult = await withTimeout(unitsLayer.queryFeatures(typeQuery), 15000, "NERIS apparatus types timed out while loading.");
@@ -177,5 +199,5 @@ export async function initializeNeris({ config, map, view }) {
   const support=browserLocationSupport(window); byId("nerisMyLocation").disabled=!support.available; if(!support.available)byId("nerisMyLocation").title=LOCATION_MESSAGES[support.reason];
   state.ready=true; setStatus(`Ready. NERIS reference layers are read-only. ${NERIS_AVAILABILITY}`); return { departmentLayer,stationLayer,setVisible:setNerisVisible };
 }
-export function setNerisVisible(visible) { if (!sdk) return; sdk.contextLayer.visible=visible; sdk.selectionLayer.visible=visible; sdk.stationLayer.visible=visible && state.candidates.length>0; }
-export function getNerisState() { return { ready:state.ready, origin:state.origin, selectedTypes:new Set(state.selectedTypes), candidates:[...state.candidates], candidateTotal:state.candidateTotal, truncated:state.truncated, selected:state.selected }; }
+export function setNerisVisible(visible) { if (!sdk) return; sdk.contextLayer.visible=visible; sdk.stationDistanceLayer.visible=visible; sdk.selectionLayer.visible=visible; sdk.stationLayer.visible=visible && (state.showingAllStations || state.candidates.length>0); }
+export function getNerisState() { return { ready:state.ready, origin:state.origin, selectedTypes:new Set(state.selectedTypes), candidates:[...state.candidates], candidateTotal:state.candidateTotal, truncated:state.truncated, selected:state.selected, showingAllStations:state.showingAllStations, allStationCount:state.allStationCount }; }
