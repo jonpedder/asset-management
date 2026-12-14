@@ -18,7 +18,7 @@ import { availableResourcesReport, inventoryGapStatusReport, inventoryGapSummary
 import { buildInventoryReportPdf, loadPdfImage } from "./report-pdf.js?v=20261106-1";
 import { buildGapStatusReportPdf, buildGapSummaryReportPdf } from "./gap-report-pdf.js?v=20261106-2";
 import { getNerisState, initializeNeris, setNerisVisible } from "./neris.js?v=20261214-16";
-import { initializeGuidedTour } from "./guided-tour.js?v=20261214-1";
+import { initializeGuidedTour } from "./guided-tour.js?v=20261214-2";
 
 const state = {
   config: null,
@@ -984,7 +984,6 @@ async function main() {
   initializeInventoryResizer({ workspace: elements.workspace, handle: elements.inventoryResizeHandle });
   bindEvents();
   setInventoryType(state.inventoryType);
-  initializeGuidedTour({ page:"main" });
   try {
     state.config = await loadConfig("./config/app.json");
     applyPresentation(state.config);
@@ -1019,6 +1018,7 @@ async function main() {
     };
     await attemptInitialAccess();
     renderAll();
+    initializeGuidedTour({ page:"main" });
   } catch (error) {
     setStatus("Initialization failed", "error");
     elements.serviceStatus.textContent = error.message;

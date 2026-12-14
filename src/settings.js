@@ -8,7 +8,7 @@ import { RESOURCE_SYMBOLS } from "./resource-symbols.js?v=20261106-4";
 import { FACILITY_SYMBOL_URL } from "./facility-symbols.js?v=20261106-2";
 import { initializeAuth } from "./auth.js";
 import { applyGeocodeCandidates, buildGeocodePlan } from "./import-geocoding.js?v=20261106-1";
-import { initializeGuidedTour, startGuidedTour } from "./guided-tour.js?v=20261214-1";
+import { initializeGuidedTour, startGuidedTour } from "./guided-tour.js?v=20261214-2";
 
 const $ = (id) => document.getElementById(id);
 const defaults = {

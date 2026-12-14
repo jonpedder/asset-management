@@ -11,7 +11,7 @@ test("help generator returns a valid PDF 1.4 document", async () => {
 
 test("settings page exposes import controls, tabs, help, and PDF action", async () => {
   const html = await readFile(new URL("../settings.html", import.meta.url), "utf8");
-  assert.match(html, /role="tablist"/); assert.match(html, />Settings<\/button>/); assert.match(html, />Configuration<\/button>/); assert.match(html, />Help &amp; How-to<\/button>/); assert.match(html, /id="videoTab"[^>]*>Demo &amp; Tour<\/button>/); assert.match(html, /id="startInteractiveDemo"/); assert.match(html, /Start interactive guided demo/);
+  assert.match(html, /role="tablist"/); assert.match(html, />Settings<\/button>/); assert.match(html, />Configuration<\/button>/); assert.match(html, />Help &amp; How-to<\/button>/); assert.match(html, /id="videoTab"[^>]*>Demo &amp; Tour<\/button>/); assert.match(html, /id="startInteractiveDemo"/); assert.match(html, /Start interactive guided demo/); assert.match(html, /high-contrast cyan and white spotlight/); assert.match(html, /drive-time discovery/); assert.match(html, /selects available Resource and Facility list items/);
   assert.match(html, /id="demo-video-guide"/); assert.match(html, /Asset Management \(Part1\)\.mp4/); assert.match(html, /IQDxcH0YYgkqSYC_4Uo81uMMAVcIuIgwGVf-7kgk9KjLJ64/); assert.match(html, /target="_blank" rel="noopener"/);
   assert.match(html, /href="https:\/\/jonpedder\.github\.io\/resource-asset-management\/index\.html"[^>]*>Resource Request<\/a>/);
   assert.match(html, /id="settingsImportForm"/); assert.match(html, /id="settingsCsvFile"/); assert.match(html, /id="clearStagedImport"/); assert.match(html, /id="openInventoryMap"/);
