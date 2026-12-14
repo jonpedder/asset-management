@@ -19,6 +19,7 @@ test("NERIS integration remains outside editable Resources and uses 5.1 imports"
   const [app,neris,html]=await Promise.all([readFile(new URL("../src/app.js",import.meta.url),"utf8"),readFile(new URL("../src/neris.js",import.meta.url),"utf8"),readFile(new URL("../index.html",import.meta.url),"utf8")]);
   assert.match(html,/id="nerisTab"/);assert.match(html,/id="combinedMapSearch"/);assert.match(html,/routing credits/);assert.match(neris,/\$arcgis\.import/);assert.match(neris,/aria-pressed/);assert.doesNotMatch(neris,/applyEdits|addFeatures|updateFeatures|deleteFeatures/);assert.doesNotMatch(app,/state\.resources\.push\([^)]*neris/i);
   assert.match(app,/initializeNeris[\s\S]*?\.then/);assert.match(app,/ArrowLeft/);assert.match(app,/tabIndex = active \? 0 : -1/);
+  assert.equal((neris.match(/goTo\(sdk\.contextLayer\.graphics,\{padding:55,duration:500\}\)/g)||[]).length,2);
   assert.ok(html.indexOf('id="resourceTab"') < html.indexOf('id="nerisTab"'));
   assert.ok(html.indexOf('id="nerisTab"') < html.indexOf('id="facilityTab"'));
   assert.match(html,/Resource Facilities/);

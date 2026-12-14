@@ -75,7 +75,7 @@ async function locateAddress() {
   const matches = await sdk.locator.addressToLocations(sdk.geocodeUrl, { address:{ SingleLine:address }, outFields:["*"], maxLocations:1, forStorage:false });
   if (!matches.length) throw new Error("No incident location was found.");
   state.origin = { address:matches[0].address || address, geometry:matches[0].location, source:"Geocoded address or ZIP" }; input.value = state.origin.address;
-  const originGraphic = drawContext(); await state.view.goTo({target:state.origin.geometry,zoom:15},{duration:500}).catch(()=>{});
+  const originGraphic = drawContext(); await state.view.goTo(sdk.contextLayer.graphics,{padding:55,duration:500}).catch(()=>{});
   if (originGraphic) await state.view.openPopup({features:[originGraphic],location:state.origin.geometry}).catch(()=>{});
   setStatus(`Incident origin set: ${state.origin.address}`);
 }
@@ -86,7 +86,7 @@ async function useMyLocation() {
     const position = await requestBrowserPosition(window), geometry = new sdk.Point({ longitude:position.coords.longitude, latitude:position.coords.latitude, spatialReference:{wkid:4326} });
     let address = "My Location"; if (sdk.geocodeUrl) try { address = (await sdk.locator.locationToAddress(sdk.geocodeUrl,{location:geometry})).address || address; } catch { /* Coordinates remain usable. */ }
     state.origin = { address, geometry, source:"Browser location" }; byId("nerisOrigin").value = address;
-    const originGraphic = drawContext(); await state.view.goTo({target:geometry,zoom:15},{duration:500}).catch(()=>{});
+    const originGraphic = drawContext(); await state.view.goTo(sdk.contextLayer.graphics,{padding:55,duration:500}).catch(()=>{});
     if (originGraphic) await state.view.openPopup({features:[originGraphic],location:geometry}).catch(()=>{});
     setStatus(`Incident origin set from browser location: ${address}`);
   } finally {

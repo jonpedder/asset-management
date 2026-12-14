@@ -166,7 +166,7 @@ test('static integration covers NERIS popup contacts, department ID propagation,
   assert.doesNotMatch(moduleSource, /innerHTML/);
   assert.match(moduleSource, /textContent = text/);
   assert.match(css, /\.neris-contact__link:focus-visible/);
-  assert.match(index, /app\.js\?v=20261214-6/);
+  assert.match(index, /app\.js\?v=20261214-7/);
   assert.match(index, /app\.css\?v=20261214-5/);
   assert.match(neris, /neris-contact\.js\?v=20261214-1/);
   assert.match(reference, /neris-contact\.js\?v=20261214-1/);
