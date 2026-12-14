@@ -1,5 +1,5 @@
 import { queryAllNerisDepartmentEquipment, NERIS_EQUIPMENT_WARNING } from './neris-equipment.js?v=20261214-9';
-import { buildInventoryReportPdf } from './report-pdf.js?v=20261106-1';
+import { buildNerisPopupReportPdf } from './neris-report-pdf.js?v=20261214-2';
 
 const value = input => input == null ? '' : String(input).trim();
 const number = input => Number.isFinite(Number(input)) ? Number(input) : '';
@@ -56,14 +56,17 @@ export function buildNerisPopupReport({ station = {}, department = {}, equipment
   if (serviceRows.length) sections.push({ title: 'Services provided', columns: ['Service group', 'Published services'], rows: serviceRows });
 
   const selectedStationId = first(station, ['neris_id', 'StationId']).toLocaleLowerCase();
-  const equipmentRows = equipment.map(feature => feature?.attributes || feature || {}).map(attributes => [
-    `${value(attributes.station_name) || 'Station name not published'}${selectedStationId && value(attributes.station_neris_id).toLocaleLowerCase() === selectedStationId ? ' (selected)' : ''}`,
-    [value(attributes.cad_designation_1), value(attributes.cad_designation_2)].filter(Boolean).join(' / ') || value(attributes.neris_id) || 'Unnamed unit',
-    humanize(attributes.type) || 'Type not published', number(attributes.dedicated_staffing)
-  ]);
+  const equipmentRows = equipment.map(feature => feature?.attributes || feature || {}).map(attributes => {
+    const selected = selectedStationId && value(attributes.station_neris_id).toLocaleLowerCase() === selectedStationId;
+    return [
+      `${value(attributes.station_name) || 'Station name not published'}${selected ? ' (selected)' : ''}`,
+      [value(attributes.cad_designation_1), value(attributes.cad_designation_2)].filter(Boolean).join(' / ') || value(attributes.neris_id) || 'Unnamed unit',
+      humanize(attributes.type) || 'Type not published', number(attributes.dedicated_staffing), selected
+    ];
+  }).sort((a, b) => Number(b[4]) - Number(a[4]) || String(a[0]).localeCompare(String(b[0])) || String(a[1]).localeCompare(String(b[1]))).map(row => row.slice(0, 4));
   sections.push({ title: 'Department equipment', columns: ['Station', 'Unit', 'Type', 'Staffing'], rows: equipmentRows });
   sections.push({ title: 'Operational notice', columns: ['Notice', 'Details'], rows: [['NERIS planning reference', NERIS_EQUIPMENT_WARNING], ['Generated', generatedAt.toLocaleString()]] });
-  return { title: `${stationName} — complete NERIS popup report`, scopeLabel: `${departmentName} · live public NERIS reference data`, sections };
+  return { title: `${stationName} — complete NERIS popup report`, scopeLabel: `${departmentName} | live public NERIS reference data`, sections };
 }
 
 function identity(attributes = {}, mode = 'station') {
@@ -92,7 +95,7 @@ export function createNerisPopupPdfContent({ CustomContent, departmentResolver, 
         const departmentId = departmentIdentity.departmentId || value(department.neris_id);
         const equipment = departmentId ? await queryAllNerisDepartmentEquipment(unitLayer, departmentId) : [];
         const generatedAt = now(); const report = buildNerisPopupReport({ station, department, equipment, generatedAt });
-        const blob = buildInventoryReportPdf(report, generatedAt, { ...branding, subtitle: branding.subtitle || 'Complete NERIS popup report' });
+        const blob = buildNerisPopupReportPdf(report, generatedAt, { ...branding, subtitle: branding.subtitle || 'Complete NERIS popup report' });
         const url = URL.createObjectURL(blob); const link = documentRef.createElement('a'); link.href = url; link.download = `${safeFilename(first(station, ['station_name', 'name', 'Station']) || departmentIdentity.departmentName)}-neris-popup.pdf`; documentRef.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
         status.textContent = 'PDF downloaded.';
       } catch (error) {

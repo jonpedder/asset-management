@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { buildNerisPopupReport } from '../src/neris-popup-pdf.js';
+import { buildNerisPopupReportPdf } from '../src/neris-report-pdf.js';
 
 const root = new URL('../', import.meta.url);
 
@@ -18,6 +19,19 @@ test('builds a complete printable NERIS popup report', () => {
   assert.match(report.sections.find(section => section.title === 'Operational notice').rows[0][1], /availability/i);
 });
 
+test('renders the NERIS report in a readable landscape layout with repeated equipment headings', async () => {
+  const equipment = Array.from({ length: 120 }, (_, index) => ({ attributes: { station_neris_id: index < 3 ? 'ST-1' : `ST-${Math.floor(index / 4)}`, station_name: index < 3 ? 'Selected Station' : `Station ${Math.floor(index / 4)}`, cad_designation_1: `Unit ${index + 1}`, type: index % 2 ? 'CHIEF_STAFF_COMMAND' : 'ENGINE_STRUCT', dedicated_staffing: 1 } }));
+  const report = buildNerisPopupReport({ station: { neris_id: 'ST-1', station_name: 'Selected Station', department_neris_id: 'D-1' }, department: { neris_id: 'D-1', name: 'Readable Fire Department' }, equipment, generatedAt: new Date('2026-12-14T12:00:00Z') });
+  const blob = buildNerisPopupReportPdf(report, new Date('2026-12-14T12:00:00Z'));
+  const pdf = await blob.text();
+  assert.equal(blob.type, 'application/pdf');
+  assert.match(pdf, /MediaBox \[0 0 792 612\]/);
+  assert.match(pdf, /DEPARTMENT EQUIPMENT/);
+  assert.match(pdf, /120 reported units/);
+  assert.match(pdf, /\\\(selected\\\)/);
+  assert.match(pdf, /%%EOF$/);
+});
+
 test('static integration adds an accessible PDF action to NERIS popups and the build', async () => {
   const [app, neris, reference, moduleSource, css, build] = await Promise.all(['src/app.js', 'src/neris.js', 'src/neris-reference.js', 'src/neris-popup-pdf.js', 'styles/app.css', 'scripts/build.mjs'].map(path => readFile(new URL(path, root), 'utf8')));
   assert.match(app, /branding: state\.config\.branding/);
@@ -29,7 +43,8 @@ test('static integration adds an accessible PDF action to NERIS popups and the b
   assert.match(reference, /appendNerisContactContent\(template, contactContent\);[\s\S]*if \(pdfContent\)[\s\S]*appendNerisEquipmentContent\(template, equipmentContent\);/);
   assert.match(moduleSource, /Download complete popup PDF/);
   assert.match(moduleSource, /aria-busy/);
-  assert.match(moduleSource, /buildInventoryReportPdf/);
+  assert.match(moduleSource, /buildNerisPopupReportPdf/);
   assert.match(css, /\.neris-popup-pdf__button/);
   assert.match(build, /src\/neris-popup-pdf\.js/);
+  assert.match(build, /src\/neris-report-pdf\.js/);
 });

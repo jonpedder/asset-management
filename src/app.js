@@ -17,7 +17,7 @@ import { initializeInventoryResizer } from "./panel-resize.js?v=20261106-5";
 import { availableResourcesReport, inventoryGapStatusReport, inventoryGapSummaryReport, isResourceAvailable, reportSummary, resourceFacilityName, resourcesAtFacilitiesReport } from "./report-data.js?v=20261106-3";
 import { buildInventoryReportPdf, loadPdfImage } from "./report-pdf.js?v=20261106-1";
 import { buildGapStatusReportPdf, buildGapSummaryReportPdf } from "./gap-report-pdf.js?v=20261106-2";
-import { getNerisState, initializeNeris, setNerisVisible } from "./neris.js?v=20261214-13";
+import { getNerisState, initializeNeris, setNerisVisible } from "./neris.js?v=20261214-15";
 
 const state = {
   config: null,
