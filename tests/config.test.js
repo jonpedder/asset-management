@@ -13,6 +13,11 @@ test("config merge preserves nested deployment values and applies safe overrides
   assert.equal(merged.map.zoom, 12); assert.equal(merged.map.center.longitude, -120); assert.equal(merged.oauth.mode, "redirect"); assert.equal(merged.oauth.clientId, "other-public-id"); assert.equal("token" in merged, false); assert.equal("clientSecret" in merged, false);
 });
 
+test("migrates the former Facilities label to Resource Facilities", () => {
+  const merged=mergeConfig({...base,labels:{facilitiesTab:"Resource Facilities"}},{labels:{facilitiesTab:"Facilities"}});
+  assert.equal(merged.labels.facilitiesTab,"Resource Facilities");
+});
+
 test("config keeps Web Map URLs and browser-local icon overrides", () => {
   const merged = mergeConfig(base, { webMapUrl: "https://example.com/maps/custom", symbols: { resourceIconUrl: "https://example.com/resource.svg", resourceIcons: { communications: { catalogValue: "medical", url: "" }, fire: { catalogValue: "", url: "https://example.com/fire.svg" }, unknown: { catalogValue: "hazmat", url: "" } }, facilityIconUrl: "data:image/png;base64,AA==" } });
   assert.equal(merged.webMapUrl, "https://example.com/maps/custom");

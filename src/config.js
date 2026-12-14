@@ -66,6 +66,8 @@ function mergeObjects(base, overrides) { return { ...object(base), ...object(ove
 export function mergeConfig(baseValue, overrideValue) {
   const base = object(baseValue);
   const overrides = sanitizeConfigOverrides(overrideValue);
+  const labels = mergeObjects(base.labels, overrides.labels);
+  if (base.labels?.facilitiesTab === "Resource Facilities" && labels.facilitiesTab === "Facilities") labels.facilitiesTab = base.labels.facilitiesTab;
   return {
     ...base, ...overrides,
     layers: mergeObjects(base.layers, overrides.layers),
@@ -73,7 +75,7 @@ export function mergeConfig(baseValue, overrideValue) {
     map: { ...mergeObjects(base.map, overrides.map), center: mergeObjects(base.map?.center, overrides.map?.center) },
     import: mergeObjects(base.import, overrides.import),
     branding: { ...mergeObjects(base.branding, overrides.branding), colors: mergeObjects(base.branding?.colors, overrides.branding?.colors) },
-    labels: mergeObjects(base.labels, overrides.labels),
+    labels,
     statusColors: mergeObjects(base.statusColors, overrides.statusColors),
     resourceColors: mergeObjects(base.resourceColors, overrides.resourceColors),
     symbols: { ...mergeObjects(base.symbols, overrides.symbols), resourceIcons: mergeObjects(base.symbols?.resourceIcons, overrides.symbols?.resourceIcons) },
