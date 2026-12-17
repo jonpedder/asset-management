@@ -1006,6 +1006,30 @@ async function main() {
   setInventoryType(state.inventoryType);
 const teamsConnected = await initializeTeams();
 setTeamsMode(teamsConnected);
+  if (teamsConnected) {
+    const testButton = document.createElement("button");
+testButton.type = "button";
+testButton.textContent = "Test Teams Auth";
+testButton.className = "btn";
+testButton.style.marginRight = "8px";
+
+testButton.addEventListener("click", window.__testTeamsAuth);
+
+elements.signInButton.before(testButton);
+  window.__testTeamsAuth = async () => {
+    try {
+      const result = await window.microsoftTeams.authentication.authenticate({
+        url: "https://jonpedder.github.io/asset-management/teams-auth-test.html",
+        width: 600,
+        height: 535
+      });
+
+      window.alert("Teams authentication result: " + result);
+    } catch (error) {
+      window.alert("Teams authentication test failed: " + error);
+    }
+  };
+}
   try {
     state.config = await loadConfig("./config/app.json");
     applyPresentation(state.config);
