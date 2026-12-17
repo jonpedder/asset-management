@@ -226,16 +226,17 @@ try {
     "ArcGIS token exchange successful. Teams authentication completion unavailable in this window.",
     "success"
   );
-} 
+} catch (error) {
+  showStatus(
+    error instanceof Error
+      ? error.message
+      : "ArcGIS authentication failed.",
+    "error"
+  );
 
-      } catch (error) {
-     
+  console.error("ArcGIS Teams OAuth callback failed.");
 
-      } finally {
-        // Remove temporary PKCE information.
-        sessionStorage.removeItem(STORAGE_KEY);
-      }
-    }
+} finally {
 
     completeAuthentication();
   </script>
