@@ -1013,7 +1013,20 @@ testButton.textContent = "Test Teams Auth";
 testButton.className = "btn";
 testButton.style.marginRight = "8px";
 
-testButton.addEventListener("click", window.__testTeamsAuth);
+testButton.addEventListener("click", async () => {
+  testButton.textContent = "Test clicked";
+  testButton.disabled = true;
+
+  try {
+    await window.__testTeamsAuth();
+    testButton.textContent = "Test completed";
+  } catch (error) {
+    testButton.textContent = "Test failed";
+    console.error("Teams authentication test:", error);
+  } finally {
+    testButton.disabled = false;
+  }
+});
 
 elements.signInButton.before(testButton);
   window.__testTeamsAuth = async () => {
