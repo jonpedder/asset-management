@@ -3,6 +3,11 @@ let oauthInfo;
 let oauthRedirectUrl = "";
 let redirectMode = false;
 let activePortalUrl = "";
+let teamsMode = false;
+
+export function setTeamsMode(enabled) {
+  teamsMode = enabled === true;
+}
 
 export async function initializeAuth(config) {
   const [OAuthInfo, IdentityManager] = await $arcgis.import([
