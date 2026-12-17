@@ -11,7 +11,8 @@ export async function initializeAuth(config) {
   ]);
   identityManager = IdentityManager;
   activePortalUrl = config.portalUrl.replace(/\/$/, "");
-  redirectMode = config.oauth?.mode === "redirect";
+ redirectMode = config.oauth?.mode === "redirect" &&
+  window.self === window.top;
   oauthRedirectUrl = config.oauth?.redirectUrl || "";
   if (config.oauth?.enabled && config.oauth?.clientId) {
     oauthInfo = new OAuthInfo({
