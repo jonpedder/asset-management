@@ -986,6 +986,11 @@ async function initializeTeams() {
 
   try {
     await window.microsoftTeams.app.initialize();
+window.alert(
+  typeof window.microsoftTeams.authentication?.authenticate === "function"
+    ? "Teams authentication API is available"
+    : "Teams authentication API is NOT available"
+);
     console.info("Microsoft Teams SDK initialized successfully.");
     
     return true;
