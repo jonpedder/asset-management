@@ -1008,6 +1008,7 @@ const teamsConnected = await initializeTeams();
 setTeamsMode(teamsConnected);
   if (teamsConnected) {
     const testButton = document.createElement("button");
+    testButton.id = "teamsAuthTestButton";
 testButton.type = "button";
 testButton.textContent = "Test Teams Auth";
 testButton.className = "btn";
@@ -1019,7 +1020,7 @@ testButton.addEventListener("click", async () => {
 
   try {
     await window.__testTeamsAuth();
-    testButton.textContent = "Test completed";
+    
   } catch (error) {
     testButton.textContent = "Test failed";
     console.error("Teams authentication test:", error);
@@ -1037,7 +1038,10 @@ elements.signInButton.before(testButton);
         height: 535
       });
 
-      window.alert("Teams authentication result: " + result);
+      const button = document.querySelector("#teamsAuthTestButton");
+if (button) {
+  button.textContent = "Teams Auth: " + result;
+}
     } catch (error) {
       window.alert("Teams authentication test failed: " + error);
     }
