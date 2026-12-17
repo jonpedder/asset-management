@@ -7,38 +7,95 @@
   <style>
     body {
       font-family: system-ui, sans-serif;
-      margin: 40px;
-      line-height: 1.5;
+      background: #071824;
+      color: #f4f7f9;
+      padding: 30px;
+      line-height: 1.6;
+    }
+    h2 { color: #f2a900; }
+    #status {
+      padding: 15px;
+      background: #123247;
+      border: 1px solid #28495b;
+      border-radius: 6px;
     }
   </style>
 </head>
 <body>
   <h2>ArcGIS Authentication Callback</h2>
-  <p id="status" role="status">Checking authorization response...</p>
+  <p id="status" role="status">Validating authorization response...</p>
 
   <script>
-    const params = new URLSearchParams(window.location.search);
+    const STORAGE_KEY = "asset-management-teams-pkce-v1";
     const status = document.getElementById("status");
 
-    // Diagnostic only. Never display authorization codes or tokens.
-    if (params.has("error")) {
-      status.textContent =
-        "ArcGIS returned an authorization error.";
-    } else if (params.has("code")) {
-      status.textContent =
-        "ArcGIS authorization code received. Secure exchange not yet implemented.";
-    } else {
-      status.textContent =
-        "No ArcGIS authorization response was received.";
-    }
+    function validateResponse() {
+      const params = new URLSearchParams(window.location.search);
 
-    // Remove sensitive parameters from the visible URL.
-    if (params.has("code") || params.has("error")) {
+      // Remove the authorization code from the visible URL immediately.
       window.history.replaceState(
         null,
         "",
         window.location.pathname
       );
+
+      if (params.has("error")) {
+        status.textContent = "ArcGIS authorization was denied or failed.";
+        return;
+      }
+
+      const code = params.get("code");
+      const returnedState = params.get("state");
+
+      if (!code || !returnedState) {
+        status.textContent = "No complete authorization response received.";
+        return;
+      }
+
+      const saved = sessionStorage.getItem(STORAGE_KEY);
+
+      if (!saved) {
+        status.textContent =
+          "OAuth session not found. The authentication window may have lost its session.";
+        return;
+      }
+
+      let session;
+
+      try {
+        session = JSON.parse(saved);
+      } catch {
+        status.textContent = "OAuth session data is invalid.";
+        return;
+      }
+
+      const age = Date.now() - session.createdAt;
+
+      if (
+        returnedState !== session.state ||
+        typeof session.verifier !== "string" ||
+        !Number.isFinite(age) ||
+        age < 0 ||
+        age > 300000
+      ) {
+        sessionStorage.removeItem(STORAGE_KEY);
+        status.textContent =
+          "OAuth state validation failed or the request expired.";
+        return;
+      }
+
+      // The next stage will exchange the code using the PKCE verifier.
+      // Never display, log, or transmit either value.
+      status.textContent =
+        "ArcGIS authorization received and OAuth state validated. Token exchange is not yet enabled.";
+
+      sessionStorage.removeItem(STORAGE_KEY);
+    }
+
+    try {
+      validateResponse();
+    } catch {
+      status.textContent = "OAuth callback validation failed.";
     }
   </script>
 </body>
