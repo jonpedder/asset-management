@@ -999,12 +999,7 @@ async function main() {
   initializeInventoryResizer({ workspace: elements.workspace, handle: elements.inventoryResizeHandle });
   bindEvents();
   setInventoryType(state.inventoryType);
- const teamsConnected = await initializeTeams();
-  window.alert(
-  teamsConnected
-    ? "Teams SDK initialized successfully"
-    : "Teams SDK initialization failed or unavailable"
-  );
+await initializeTeams();
   try {
     state.config = await loadConfig("./config/app.json");
     applyPresentation(state.config);
