@@ -978,12 +978,27 @@ function bindEvents() {
   });
   elements.detail.addEventListener("submit", (event) => { if (event.target.id === "assetEditForm") saveAssetEdit(event); if (event.target.id === "facilityEditForm") saveFacility(event); });
 }
+async function initializeTeams() {
+  if (!window.microsoftTeams) {
+    console.info("Teams SDK unavailable; using browser mode.");
+    return false;
+  }
 
+  try {
+    await window.microsoftTeams.app.initialize();
+    console.info("Microsoft Teams SDK initialized successfully.");
+    return true;
+  } catch (error) {
+    console.info("Running outside Teams:", error.message);
+    return false;
+  }
+}
 async function main() {
   cacheElements();
   initializeInventoryResizer({ workspace: elements.workspace, handle: elements.inventoryResizeHandle });
   bindEvents();
   setInventoryType(state.inventoryType);
+  await initializeTeams();
   try {
     state.config = await loadConfig("./config/app.json");
     applyPresentation(state.config);
