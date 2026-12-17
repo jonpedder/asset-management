@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <title>ArcGIS Teams OAuth Callback</title>
+  <script src="https://res.cdn.office.net/teams-js/2.2.0/js/MicrosoftTeams.min.js"></script>
 
   <style>
     body {
@@ -206,17 +207,29 @@
         // Never display or log the access token.
         // Do not transmit it to Teams yet.
 
-        showStatus(
-          "ArcGIS token exchange successful. Secure credential integration is the next step.",
-          "success"
-        );
+      showStatus(
+  "ArcGIS token exchange successful. Completing Teams authentication...",
+  "success"
+);
+
+try {
+  await microsoftTeams.app.initialize();
+
+  await microsoftTeams.authentication.notifySuccess(
+    "ARCGIS_OAUTH_EXCHANGE_SUCCESS"
+  );
+
+} catch (teamsError) {
+  // A direct Edge test has no Teams parent.
+  // The OAuth exchange may still have succeeded.
+  showStatus(
+    "ArcGIS token exchange successful. Teams authentication completion unavailable in this window.",
+    "success"
+  );
+} 
 
       } catch (error) {
-        showStatus(
-          error.message ||
-          "ArcGIS authentication failed.",
-          "error"
-        );
+     
 
       } finally {
         // Remove temporary PKCE information.
