@@ -1032,16 +1032,15 @@ async function main() {
             height: 535
           });
 
-        if (result === "TEAMS_AUTH_TEST_SUCCESS") {
-          testButton.textContent = "Teams Auth SUCCESS";
-          testButton.style.backgroundColor = "#167a45";
-          testButton.style.color = "#ffffff";
-        } else {
-          testButton.textContent = "Unexpected Auth Result";
-          console.warn("Unexpected Teams authentication result");
+        if (result !== "TEAMS_AUTH_TEST_SUCCESS") {
+          throw new Error("Unexpected Teams authentication response");
         }
+        testButton.textContent = "Teams Auth SUCCESS";
+        testButton.style.backgroundColor = "#167a45";
+        testButton.style.color = "#ffffff";
       } catch (error) {
         testButton.textContent = "Teams Auth FAILED";
+        testButton.title = error?.message || String(error);
         console.error("Teams authentication failed:", error);
       } finally {
         testButton.disabled = false;
