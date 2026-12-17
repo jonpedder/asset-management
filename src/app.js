@@ -987,6 +987,7 @@ async function initializeTeams() {
   try {
     await window.microsoftTeams.app.initialize();
     console.info("Microsoft Teams SDK initialized successfully.");
+    toast("Microsoft Teams SDK connected successfully.", "success");
     return true;
   } catch (error) {
     console.info("Running outside Teams:", error.message);
