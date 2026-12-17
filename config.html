@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Configure Asset Management tab</title>
+  <style>
+    body{font:16px system-ui,Segoe UI,sans-serif;max-width:640px;margin:32px auto;padding:0 20px;color:#222}h1{font-size:1.5rem}p{line-height:1.5}#status{padding:12px;background:#eef4f8;border-radius:6px}a{color:#075a91}
+  </style>
+  <script src="https://res.cdn.office.net/teams-js/2.2.0/js/MicrosoftTeams.min.js"></script>
+</head>
+<body>
+  <h1>ArcGIS Asset Management</h1>
+  <p>Add the Asset Management application to this Microsoft Teams channel.</p>
+  <p>The tab will open the existing <a href="https://jonpedder.github.io/asset-management/" target="_blank" rel="noopener noreferrer">Asset Management application</a>.</p>
+  <p id="status" role="status">Connecting to Microsoft Teams...</p>
+  <script>
+    (async function () {
+      const status = document.getElementById('status');
+      try {
+        if (!window.microsoftTeams) throw new Error('Teams SDK could not be loaded.');
+        await microsoftTeams.app.initialize();
+        microsoftTeams.pages.config.registerOnSaveHandler(async function (event) {
+          try {
+            await microsoftTeams.pages.config.setConfig({
+              entityId: 'asset-management',
+              suggestedDisplayName: 'Asset Management',
+              contentUrl: 'https://jonpedder.github.io/asset-management/',
+              websiteUrl: 'https://jonpedder.github.io/asset-management/'
+            });
+            event.notifySuccess();
+          } catch (error) {
+            status.textContent = 'Unable to save tab: ' + (error.message || String(error));
+            event.notifyFailure('Could not save the Asset Management tab.');
+          }
+        });
+        microsoftTeams.pages.config.setValidityState(true);
+        status.textContent = 'Ready. Select Save in Teams to add this tab.';
+      } catch (error) {
+        status.textContent = 'Teams initialization failed: ' + (error.message || String(error));
+      }
+    })();
+  </script>
+</body>
+</html>
