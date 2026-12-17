@@ -1033,7 +1033,7 @@ elements.signInButton.before(testButton);
   window.__testTeamsAuth = async () => {
     try {
       const result = await window.microsoftTeams.authentication.authenticate({
-        url: "https://jonpedder.github.io/asset-management/teams-auth-test.html",
+       url: "https://jonpedder.github.io/asset-management/teams-oauth-start.html",
         width: 600,
         height: 535
       });
