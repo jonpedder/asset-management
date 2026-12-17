@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArcGIS Teams OAuth Callback</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 40px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <h2>ArcGIS Authentication Callback</h2>
+  <p id="status" role="status">Checking authorization response...</p>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const status = document.getElementById("status");
+
+    // Diagnostic only. Never display authorization codes or tokens.
+    if (params.has("error")) {
+      status.textContent =
+        "ArcGIS returned an authorization error.";
+    } else if (params.has("code")) {
+      status.textContent =
+        "ArcGIS authorization code received. Secure exchange not yet implemented.";
+    } else {
+      status.textContent =
+        "No ArcGIS authorization response was received.";
+    }
+
+    // Remove sensitive parameters from the visible URL.
+    if (params.has("code") || params.has("error")) {
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname
+      );
+    }
+  </script>
+</body>
+</html>
