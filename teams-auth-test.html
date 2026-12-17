@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Teams Authentication Test</title>
+
+  <script src="https://res.cdn.office.net/teams-js/2.2.0/js/MicrosoftTeams.min.js"></script>
+</head>
+
+<body>
+  <h2>Teams Authentication Test</h2>
+  <p id="status">Initializing...</p>
+
+  <script>
+    async function runTest() {
+      const status = document.getElementById("status");
+
+      try {
+        await microsoftTeams.app.initialize();
+
+        status.textContent = "Teams connected. Completing test...";
+
+        microsoftTeams.authentication.notifySuccess(
+          "TEAMS_AUTH_TEST_SUCCESS"
+        );
+
+      } catch (error) {
+        status.textContent =
+          "Authentication test failed: " + error.message;
+      }
+    }
+
+    runTest();
+  </script>
+</body>
+</html>
