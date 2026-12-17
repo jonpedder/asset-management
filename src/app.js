@@ -986,171 +986,107 @@ async function initializeTeams() {
 
   try {
     await window.microsoftTeams.app.initialize();
+window.alert(
+  typeof window.microsoftTeams.authentication?.authenticate === "function"
+    ? "Teams authentication API is available"
+    : "Teams authentication API is NOT available"
+);
     console.info("Microsoft Teams SDK initialized successfully.");
+    
     return true;
   } catch (error) {
     console.info("Running outside Teams:", error.message);
     return false;
   }
 }
-
 async function main() {
   cacheElements();
-
-  initializeInventoryResizer({
-    workspace: elements.workspace,
-    handle: elements.inventoryResizeHandle
-  });
-
+  initializeInventoryResizer({ workspace: elements.workspace, handle: elements.inventoryResizeHandle });
   bindEvents();
   setInventoryType(state.inventoryType);
-
-  // Initialize Microsoft Teams.
-  const teamsConnected = await initializeTeams();
-  setTeamsMode(teamsConnected);
-
-  // Temporary Teams authentication handshake test.
-  // This does not authenticate with ArcGIS.
+const teamsConnected = await initializeTeams();
+setTeamsMode(teamsConnected);
   if (teamsConnected) {
     const testButton = document.createElement("button");
-
     testButton.id = "teamsAuthTestButton";
-    testButton.type = "button";
-    testButton.textContent = "Test Teams Auth";
-    testButton.className = "btn";
-    testButton.style.marginRight = "8px";
+testButton.type = "button";
+testButton.textContent = "Test Teams Auth";
+testButton.className = "btn";
+testButton.style.marginRight = "8px";
 
-    testButton.addEventListener("click", async () => {
-      testButton.disabled = true;
-      testButton.textContent = "Testing Teams Auth...";
-
-      try {
-        const result =
-          await window.microsoftTeams.authentication.authenticate({
-            url: "https://jonpedder.github.io/asset-management/teams-auth-test.html",
-            width: 600,
-            height: 535
-          });
-
-        if (result !== "TEAMS_AUTH_TEST_SUCCESS") {
-          throw new Error("Unexpected Teams authentication response");
-        }
-        testButton.textContent = "Teams Auth SUCCESS";
-        testButton.style.backgroundColor = "#167a45";
-        testButton.style.color = "#ffffff";
-      } catch (error) {
-        testButton.textContent = "Teams Auth FAILED";
-        testButton.title = error?.message || String(error);
-        console.error("Teams authentication failed:", error);
-      } finally {
-        testButton.disabled = false;
-      }
-    });
-
-    elements.signInButton.before(testButton);
-  }
+testButton.addEventListener("click", async () => {
+  testButton.textContent = "Test clicked";
+  testButton.disabled = true;
 
   try {
+    await window.__testTeamsAuth();
+    
+  } catch (error) {
+    testButton.textContent = "Test failed";
+    console.error("Teams authentication test:", error);
+  } finally {
+    testButton.disabled = false;
+  }
+});
+
+elements.signInButton.before(testButton);
+  window.__testTeamsAuth = async () => {
+    try {
+      const result = await window.microsoftTeams.authentication.authenticate({
+        url: "https://jonpedder.github.io/asset-management/teams-auth-test.html",
+        width: 600,
+        height: 535
+      });
+
+      const button = document.querySelector("#teamsAuthTestButton");
+if (button) {
+  button.textContent = "Teams Auth: " + result;
+}
+    } catch (error) {
+      window.alert("Teams authentication test failed: " + error);
+    }
+  };
+}
+  try {
     state.config = await loadConfig("./config/app.json");
-
     applyPresentation(state.config);
-
-    byId("serviceItemId").textContent =
-      state.config.featureServiceItemId;
-
+    byId("serviceItemId").textContent = state.config.featureServiceItemId;
     state.stagedImport = readImportSession();
-
-    elements.sourceFilter.value =
-      state.config.operatorDefaults?.defaultSourceFilter || "";
-
-    elements.mockedToggle.checked =
-      state.config.operatorDefaults?.showMockedPoints !== false;
-
+    elements.sourceFilter.value = state.config.operatorDefaults?.defaultSourceFilter || "";
+    elements.mockedToggle.checked = state.config.operatorDefaults?.showMockedPoints !== false;
     const auth = await initializeAuth(state.config);
-
     state.signedIn = auth.signedIn;
     state.oauthConfigured = auth.oauthConfigured;
     state.user = auth.user;
-
-    elements.authStatus.textContent = auth.signedIn
-      ? "Authenticated session found"
-      : auth.oauthConfigured
-        ? "Not signed in · OAuth configured"
-        : "OAuth not configured";
-
+    elements.authStatus.textContent = auth.signedIn ? "Authenticated session found" : auth.oauthConfigured ? "Not signed in · OAuth configured" : "OAuth not configured";
     elements.signInButton.disabled = !auth.oauthConfigured;
-
     presentSession();
-
-    const mapContext = await initializeMap(
-      state.config,
-      showDetail,
-      {
-        authenticated: state.signedIn,
-        getResources: allResourceRecords
-      }
-    );
-
+    const mapContext = await initializeMap(state.config, showDetail, { authenticated: state.signedIn, getResources: allResourceRecords });
     setMockedVisible(elements.mockedToggle.checked);
-
-    initializeNeris({
-      config: {
-        ...state.config.neris,
-        portalUrl: state.config.portalUrl,
-        branding: state.config.branding
-      },
-      ...mapContext
-    })
-      .then((controller) => {
-        state.nerisController = controller;
-      })
+    initializeNeris({ config: { ...state.config.neris, portalUrl: state.config.portalUrl, branding: state.config.branding }, ...mapContext })
+      .then((controller) => { state.nerisController = controller; })
       .catch((error) => {
         elements.nerisTab.hidden = true;
         elements.nerisPanel.hidden = true;
-
         console.warn("NERIS initialization failed", error);
-
-        toast(
-          `NERIS public reference is unavailable: ${error.message}`,
-          "error"
-        );
+        toast(`NERIS public reference is unavailable: ${error.message}`, "error");
       });
-
     window.__app = {
       version: "1.2.0-facility-crud-map-placement",
-
-      getState: () => ({
-        ...state,
-        resources: [...state.resources],
-        facilities: [...state.facilities],
-        imported: [...state.imported]
-      }),
-
+      getState: () => ({ ...state, resources: [...state.resources], facilities: [...state.facilities], imported: [...state.imported] }),
       loadOperationalData,
       showDetail,
       setMockedVisible,
       getNerisState
     };
-
     await attemptInitialAccess();
-
     renderAll();
-
-    initializeGuidedTour({
-      page: "main"
-    });
-
+    initializeGuidedTour({ page:"main" });
   } catch (error) {
     setStatus("Initialization failed", "error");
-
     elements.serviceStatus.textContent = error.message;
-
     elements.mapMessage.hidden = false;
-
-    elements.mapMessage.innerHTML =
-      `<strong>Application could not initialize</strong>` +
-      `<span>${escapeHtml(error.message)}</span>`;
-
+    elements.mapMessage.innerHTML = `<strong>Application could not initialize</strong><span>${escapeHtml(error.message)}</span>`;
     console.error("Application initialization failed", error);
   }
 }
