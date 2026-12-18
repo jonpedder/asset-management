@@ -2,7 +2,7 @@ import { assignLocations } from "./location.js";
 import { readImportSession, updateImportSessionRecord, updateImportSessionRecords, validateImportSessionRecordUpdates } from "./import-session.js";
 import { additionalEditableFields, buildServiceUpdate, editorValuesFromRecord, extractFacilityAddress, inferFieldBindings, normalizedRecordPatch, serviceEditGate } from "./asset-editing.js";
 import { cleanSelectedIds, facilityFilterOptions, filterResourceRecords, planBulkFacilityAssignment, summarizeServiceUpdateResults } from "./inventory-operations.js";
-import { getAuthenticatedUser, initializeAuth, probeAnonymousAccess, signIn, signOut, setTeamsMode } from "./auth.js?v=20261217-1";
+import { getAuthenticatedUser, initializeAuth, probeAnonymousAccess, signIn, signOut, setTeamsMode, registerTeamsCredential } from "./auth.js?v=20261217-1";
 import { initializeMap, addServiceLayers, displayImported, displayDemo, clearDemo, setMockedVisible, focusRecord, startPointSelection, cancelPointSelection, setPlacementPreview, clearPlacementPreview, restoreListView, captureResourceReportMap, serviceResourceSymbol, serviceFacilitySymbolUrl } from "./map.js?v=20261106-17";
 import { queryAllFeatures, resourceFromFeature, facilityFromFeature } from "./service-data.js";
 import { FACILITY_FIELDS, additionalFacilityFields, buildFacilityFeature, deleteWarningModel, facilityEditGate, facilityValuesFromRecord, geometryCompatibility, inferFacilityBindings, selectConfidentAddressMatch } from "./facility-editing.js";
@@ -1013,6 +1013,8 @@ testButton.type = "button";
 testButton.textContent = "Test Teams Auth";
 testButton.className = "btn";
 testButton.style.marginRight = "8px";
+    // Prevent Teams OAuth before ArcGIS initialization.
+testButton.disabled = true;
 
 testButton.addEventListener("click", async () => {
   testButton.textContent = "Test clicked";
@@ -1030,23 +1032,56 @@ testButton.addEventListener("click", async () => {
 });
 
 elements.signInButton.before(testButton);
-  window.__testTeamsAuth = async () => {
-    try {
-      const result = await window.microsoftTeams.authentication.authenticate({
-       url: "https://jonpedder.github.io/asset-management/teams-oauth-start.html",
+ window.__testTeamsAuth = async () => {
+  const button = document.querySelector("#teamsAuthTestButton");
+
+  try {
+    if (button) {
+      button.textContent = "Authenticating with ArcGIS...";
+    }
+
+    const result =
+      await window.microsoftTeams.authentication.authenticate({
+        url: "https://jonpedder.github.io/asset-management/teams-oauth-start.html",
         width: 600,
         height: 535
       });
 
-      const button = document.querySelector("#teamsAuthTestButton");
-if (button) {
-  button.textContent = "Teams Auth: " + result;
-}
-    } catch (error) {
-      window.alert("Teams authentication test failed: " + error);
+    // Never display or log the authentication response.
+    // It contains a sensitive ArcGIS access token.
+
+    const registration = await registerTeamsCredential(result);
+
+    if (!registration.registered) {
+  throw new Error("ArcGIS credential registration failed.");
+  }
+
+// Update the application after successful Teams OAuth.
+state.signedIn = true;
+state.user = await getAuthenticatedUser();
+presentSession();
+await loadOperationalData();
+
+    if (button) {
+      button.textContent = "ArcGIS credential registered";
     }
-  };
-}
+
+    return true;
+
+  } catch (error) {
+    if (button) {
+      button.textContent = "ArcGIS authentication failed";
+    }
+
+    // Do not log the raw error or authentication response.
+    console.error("Teams ArcGIS authentication failed.");
+
+      return false;
+  }
+};
+
+} // Close if (teamsConnected)
+
   try {
     state.config = await loadConfig("./config/app.json");
     applyPresentation(state.config);
@@ -1055,6 +1090,11 @@ if (button) {
     elements.sourceFilter.value = state.config.operatorDefaults?.defaultSourceFilter || "";
     elements.mockedToggle.checked = state.config.operatorDefaults?.showMockedPoints !== false;
     const auth = await initializeAuth(state.config);
+    // ArcGIS IdentityManager is now initialized.
+const teamsAuthButton = document.getElementById("teamsAuthTestButton");
+if (teamsAuthButton) {
+  teamsAuthButton.disabled = false;
+}
     state.signedIn = auth.signedIn;
     state.oauthConfigured = auth.oauthConfigured;
     state.user = auth.user;

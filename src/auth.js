@@ -89,3 +89,65 @@ export async function probeAnonymousAccess(layerUrl) {
     return { accessible: false, reason: error.message || "Anonymous request failed" };
   }
 }
+export async function registerTeamsCredential(authenticationResult) {
+  if (!identityManager || !oauthInfo || !activePortalUrl) {
+    throw new Error("ArcGIS authentication has not been initialized.");
+  }
+
+  let response;
+
+  try {
+    response = JSON.parse(authenticationResult);
+  } catch {
+    throw new Error("Invalid Teams authentication response.");
+  }
+
+  if (
+    !response ||
+    response.type !== "ARCGIS_OAUTH_CREDENTIAL" ||
+    response.version !== 1
+  ) {
+    throw new Error("Unexpected Teams authentication response.");
+  }
+
+  const expectedPortal = activePortalUrl;
+
+  if (
+    response.portalUrl !== expectedPortal ||
+    response.clientId !== oauthInfo.appId
+  ) {
+    throw new Error("ArcGIS OAuth configuration mismatch.");
+  }
+
+  if (
+    typeof response.accessToken !== "string" ||
+    !response.accessToken ||
+    !Number.isFinite(response.expiresAt) ||
+    response.expiresAt <= Date.now() + 30000
+  ) {
+    throw new Error("ArcGIS credential is missing or expired.");
+  }
+
+  // Register the credential with ArcGIS IdentityManager.
+  identityManager.registerToken({
+    server: `${expectedPortal}/sharing/rest`,
+    token: response.accessToken,
+    expires: response.expiresAt,
+    ssl: true
+  });
+
+  // Confirm that IdentityManager recognizes the credential.
+  const credential = identityManager.findCredential(
+    `${expectedPortal}/sharing`
+  );
+
+  if (!credential || credential.token !== response.accessToken) {
+    throw new Error("ArcGIS credential registration failed.");
+  }
+
+  // Never return or log the access token.
+  return {
+    registered: true,
+    expiresAt: response.expiresAt
+  };
+}
