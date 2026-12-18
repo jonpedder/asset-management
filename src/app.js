@@ -1068,9 +1068,12 @@ elements.signInButton.before(testButton);
     // Do not log the raw error or authentication response.
     console.error("Teams ArcGIS authentication failed.");
 
-    return false;
+      return false;
   }
 };
+
+} // Close if (teamsConnected)
+
   try {
     state.config = await loadConfig("./config/app.json");
     applyPresentation(state.config);
