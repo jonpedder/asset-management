@@ -1013,6 +1013,8 @@ testButton.type = "button";
 testButton.textContent = "Test Teams Auth";
 testButton.className = "btn";
 testButton.style.marginRight = "8px";
+    // Prevent Teams OAuth before ArcGIS initialization.
+testButton.disabled = true;
 
 testButton.addEventListener("click", async () => {
   testButton.textContent = "Test clicked";
@@ -1088,6 +1090,11 @@ await loadOperationalData();
     elements.sourceFilter.value = state.config.operatorDefaults?.defaultSourceFilter || "";
     elements.mockedToggle.checked = state.config.operatorDefaults?.showMockedPoints !== false;
     const auth = await initializeAuth(state.config);
+    // ArcGIS IdentityManager is now initialized.
+const teamsAuthButton = document.getElementById("teamsAuthTestButton");
+if (teamsAuthButton) {
+  teamsAuthButton.disabled = false;
+}
     state.signedIn = auth.signedIn;
     state.oauthConfigured = auth.oauthConfigured;
     state.user = auth.user;
