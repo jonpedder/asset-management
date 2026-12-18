@@ -30,14 +30,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
   deploy:
-  if: github.ref == 'refs/heads/main'
-  environment:
-    name: github-pages
-    url: ${{ steps.deployment.outputs.page_url }}
-  runs-on: ubuntu-latest
-  needs: build
-  steps:
-    - name: Deploy Pages artifact
-      id: deployment
-      uses: actions/deploy-pages@v4
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@v4
