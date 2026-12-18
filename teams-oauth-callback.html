@@ -207,8 +207,25 @@
         // Never display or log the access token.
         // Do not transmit it to Teams yet.
 
-      showStatus(
-  "ArcGIS token exchange successful. Completing Teams authentication...",
+  // Prepare the short-lived ArcGIS credential for Teams.
+const expiresIn = Number(result.expires_in);
+const expiresAt = Date.now() + expiresIn * 1000;
+
+if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+  throw new Error("Invalid ArcGIS token expiration.");
+}
+
+const credentialResponse = {
+  type: "ARCGIS_OAUTH_CREDENTIAL",
+  version: 1,
+  portalUrl: PORTAL_URL,
+  clientId: CLIENT_ID,
+  accessToken: result.access_token,
+  expiresAt
+};
+
+showStatus(
+  "ArcGIS authentication successful. Returning credential to Teams...",
   "success"
 );
 
@@ -216,10 +233,15 @@ try {
   await microsoftTeams.app.initialize();
 
   await microsoftTeams.authentication.notifySuccess(
-    "ARCGIS_OAUTH_EXCHANGE_SUCCESS"
+    JSON.stringify(credentialResponse)
   );
 
 } catch (teamsError) {
+  showStatus(
+    "ArcGIS authentication succeeded, but Teams credential handoff failed.",
+    "error"
+  );
+}
   // A direct Edge test has no Teams parent.
   // The OAuth exchange may still have succeeded.
   showStatus(
