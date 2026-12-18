@@ -259,8 +259,12 @@ try {
   console.error("ArcGIS Teams OAuth callback failed.");
 
 } finally {
+  // Remove temporary PKCE information.
+  sessionStorage.removeItem(STORAGE_KEY);
+}
+}
 
-    completeAuthentication();
+completeAuthentication();
   </script>
 
 </body>
