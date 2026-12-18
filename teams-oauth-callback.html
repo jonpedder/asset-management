@@ -252,6 +252,14 @@ try {
   );
 
   console.error("ArcGIS Teams OAuth callback failed.");
+          // Notify Teams that authentication failed.
+  // Never transmit tokens or sensitive error details.
+  try {
+    await microsoftTeams.app.initialize();
+    microsoftTeams.authentication.notifyFailure("ARCGIS_OAUTH_FAILED");
+  } catch {
+    // Keep the error visible when no Teams parent is available.
+  }
 
 } finally {
   // Remove temporary PKCE information.
