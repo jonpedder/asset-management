@@ -1030,23 +1030,47 @@ testButton.addEventListener("click", async () => {
 });
 
 elements.signInButton.before(testButton);
-  window.__testTeamsAuth = async () => {
-    try {
-      const result = await window.microsoftTeams.authentication.authenticate({
-       url: "https://jonpedder.github.io/asset-management/teams-oauth-start.html",
+ window.__testTeamsAuth = async () => {
+  const button = document.querySelector("#teamsAuthTestButton");
+
+  try {
+    if (button) {
+      button.textContent = "Authenticating with ArcGIS...";
+    }
+
+    const result =
+      await window.microsoftTeams.authentication.authenticate({
+        url: "https://jonpedder.github.io/asset-management/teams-oauth-start.html",
         width: 600,
         height: 535
       });
 
-      const button = document.querySelector("#teamsAuthTestButton");
-if (button) {
-  button.textContent = "Teams Auth: " + result;
-}
-    } catch (error) {
-      window.alert("Teams authentication test failed: " + error);
+    // Never display or log the authentication response.
+    // It contains a sensitive ArcGIS access token.
+
+    const registration = await registerTeamsCredential(result);
+
+    if (!registration.registered) {
+      throw new Error("ArcGIS credential registration failed.");
     }
-  };
-}
+
+    if (button) {
+      button.textContent = "ArcGIS credential registered";
+    }
+
+    return true;
+
+  } catch (error) {
+    if (button) {
+      button.textContent = "ArcGIS authentication failed";
+    }
+
+    // Do not log the raw error or authentication response.
+    console.error("Teams ArcGIS authentication failed.");
+
+    return false;
+  }
+};
   try {
     state.config = await loadConfig("./config/app.json");
     applyPresentation(state.config);
