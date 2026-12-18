@@ -1132,3 +1132,36 @@ if (teamsAuthButton) {
 }
 
 main();
+// TEMPORARY DIAGNOSTIC: Teams sessionStorage persistence.
+// No credentials or sensitive information are stored.
+try {
+  const key = "assetMgmtPersistenceTest";
+  const previous = sessionStorage.getItem(key);
+
+  const message = previous === "test123"
+    ? "Session storage survived reload: YES"
+    : "Session storage survived reload: NOT YET";
+
+  const diagnostic = document.createElement("div");
+  diagnostic.id = "teamsPersistenceDiagnostic";
+  diagnostic.textContent = message;
+
+  Object.assign(diagnostic.style, {
+    position: "fixed",
+    bottom: "12px",
+    right: "12px",
+    padding: "12px",
+    background: "#123047",
+    color: "#ffffff",
+    border: "2px solid #ffbf00",
+    borderRadius: "6px",
+    zIndex: "99999",
+    fontSize: "14px"
+  });
+
+  document.body.appendChild(diagnostic);
+
+  sessionStorage.setItem(key, "test123");
+} catch (error) {
+  console.warn("Session storage diagnostic unavailable.");
+}
