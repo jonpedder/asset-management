@@ -1051,8 +1051,14 @@ elements.signInButton.before(testButton);
     const registration = await registerTeamsCredential(result);
 
     if (!registration.registered) {
-      throw new Error("ArcGIS credential registration failed.");
-    }
+  throw new Error("ArcGIS credential registration failed.");
+  }
+
+// Update the application after successful Teams OAuth.
+state.signedIn = true;
+state.user = await getAuthenticatedUser();
+presentSession();
+await loadOperationalData();
 
     if (button) {
       button.textContent = "ArcGIS credential registered";
