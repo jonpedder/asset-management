@@ -35,6 +35,10 @@ Opening `index.html` directly with `file://` is unsupported because modules and 
 
 Runtime public configuration is in `config/app.json`. The OAuth client ID is a public identifier, not a secret. Asset Management uses a full-page authorization-code redirect to the registered canonical URL `https://jonpedder.github.io/asset-management/`. This avoids popup/opener failures during Entra or ArcGIS sign-in. The dedicated callback remains registered for future popup use, but the current flow does not depend on it. The existing Resource & Asset Management application is not modified.
 
+Teams sign-in uses an authorization-code PKCE handoff. The initiating tab retains the verifier in memory and exchanges the code returned by the popup. The tab stores the state, challenge, and timestamp temporarily in localStorage; the popup receives them in the start URL fragment, clears the URL, and uses its own sessionStorage record for callback validation. Neither handoff store contains tokens or the verifier. The callback clears its query before loading external scripts, though the authorization code is initially present in that URL. After sign-in, a sessionStorage flag enables **Retry previous session** after a reload; retry may require signing in again and does not persist credentials. Sign-out clears the flag.
+
+The Teams pages use TeamsJS 2.19.0. Validate Teams desktop, Teams web, and standalone browser sign-in, sign-out, private layers, and reload recovery before deployment. GitHub Pages paths share an origin, so path separation alone does not isolate storage or establish the identity of the initiating Teams app.
+
 The fallback center is configured to an approximate San Mateo County map center. It is used only to create clearly labeled deterministic mock points when no resource or facility geometry can be matched; it is not an operational asset location.
 
 ## Privacy and data safety

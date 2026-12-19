@@ -3,144 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
   <title>ArcGIS Teams Authentication</title>
-
+  <script src="https://res.cdn.office.net/teams-js/2.19.0/js/MicrosoftTeams.min.js"></script>
   <style>
-    body {
-      font-family: system-ui, sans-serif;
-      background: #071824;
-      color: #f4f7f9;
-      padding: 30px;
-      line-height: 1.6;
-    }
-
-    h2 {
-      color: #f2a900;
-    }
-
-    #status {
-      padding: 15px;
-      background: #123247;
-      border: 1px solid #28495b;
-      border-radius: 6px;
-    }
+    body { font-family: system-ui, sans-serif; background: #071824; color: #f4f7f9; padding: 30px; line-height: 1.6; }
+    h2 { color: #f2a900; }
+    #status { padding: 15px; background: #123247; border: 1px solid #28495b; border-radius: 6px; }
   </style>
 </head>
-
 <body>
   <h2>ArcGIS Authentication</h2>
+  <p id="status" role="status">Preparing secure ArcGIS sign-in...</p>
+  <script type="module">
+    import { getTeamsAuthorizeUrl, prepareTeamsOAuthPopup } from "./src/teams-oauth.js?v=20261219-4";
 
-  <p id="status" role="status">
-    Preparing secure ArcGIS sign-in...
-  </p>
-
-  <script>
-    const PORTAL_URL = "https://publicsafety.maps.arcgis.com";
-
-    const CLIENT_ID = "2eURPxapfMdaZiS7";
-
-    const REDIRECT_URI =
-      "https://jonpedder.github.io/asset-management/teams-oauth-callback.html";
-
-    const STORAGE_KEY = "asset-management-teams-pkce-v1";
-
-    function base64url(bytes) {
-      return btoa(
-        String.fromCharCode(...new Uint8Array(bytes))
-      )
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_")
-        .replace(/=+$/, "");
-    }
-
-    function randomValue(length = 32) {
-      const bytes = new Uint8Array(length);
-      crypto.getRandomValues(bytes);
-      return base64url(bytes);
-    }
-
-    async function createChallenge(verifier) {
-      const data = new TextEncoder().encode(verifier);
-
-      const digest = await crypto.subtle.digest(
-        "SHA-256",
-        data
-      );
-
-      return base64url(digest);
-    }
-
-    async function startAuthentication() {
-      const status = document.getElementById("status");
-
+    try {
+      const handoff = window.location.hash;
+      window.history.replaceState(null, "", window.location.pathname);
+      const state = prepareTeamsOAuthPopup(window.sessionStorage, handoff);
+      const url = getTeamsAuthorizeUrl(window.sessionStorage, state);
+      document.getElementById("status").textContent = "Redirecting to ArcGIS for secure authorization...";
+      window.location.replace(url);
+    } catch {
+      document.getElementById("status").textContent = "Unable to start ArcGIS authentication.";
       try {
-        if (!window.crypto?.subtle) {
-          throw new Error(
-            "Secure browser cryptography is unavailable."
-          );
-        }
-
-        const verifier = randomValue(32);
-        const state = randomValue(32);
-
-        const challenge = await createChallenge(verifier);
-
-        sessionStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({
-            verifier,
-            state,
-            createdAt: Date.now()
-          })
-        );
-
-        const authorizeUrl = new URL(
-          PORTAL_URL + "/sharing/rest/oauth2/authorize"
-        );
-
-        authorizeUrl.searchParams.set(
-          "client_id",
-          CLIENT_ID
-        );
-
-        authorizeUrl.searchParams.set(
-          "response_type",
-          "code"
-        );
-
-        authorizeUrl.searchParams.set(
-          "redirect_uri",
-          REDIRECT_URI
-        );
-
-        authorizeUrl.searchParams.set(
-          "code_challenge",
-          challenge
-        );
-
-        authorizeUrl.searchParams.set(
-          "code_challenge_method",
-          "S256"
-        );
-
-        authorizeUrl.searchParams.set(
-          "state",
-          state
-        );
-
-        status.textContent =
-          "Redirecting to ArcGIS for secure authorization...";
-
-        window.location.replace(authorizeUrl.toString());
-
-      } catch (error) {
-        status.textContent =
-          "Unable to start ArcGIS authentication: " +
-          error.message;
+        await microsoftTeams.app.initialize();
+        await microsoftTeams.authentication.notifyFailure("ARCGIS_OAUTH_START_FAILED");
+      } catch {
+        document.getElementById("status").textContent = "Authentication failed and could not notify Teams.";
       }
     }
-
-    startAuthentication();
   </script>
 </body>
 </html>
