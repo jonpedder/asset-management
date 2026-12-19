@@ -2,7 +2,7 @@ import { assignLocations } from "./location.js";
 import { readImportSession, updateImportSessionRecord, updateImportSessionRecords, validateImportSessionRecordUpdates } from "./import-session.js";
 import { additionalEditableFields, buildServiceUpdate, editorValuesFromRecord, extractFacilityAddress, inferFieldBindings, normalizedRecordPatch, serviceEditGate } from "./asset-editing.js";
 import { cleanSelectedIds, facilityFilterOptions, filterResourceRecords, planBulkFacilityAssignment, summarizeServiceUpdateResults } from "./inventory-operations.js";
-import { getAuthenticatedUser, initializeAuth, probeAnonymousAccess, signIn, signOut, setTeamsMode, registerTeamsCredential, checkExistingTeamsCredential } from "./auth.js?v=20261219-1";
+import { getAuthenticatedUser, initializeAuth, probeAnonymousAccess, signIn, signOut, setTeamsMode, registerTeamsCredential, checkExistingTeamsCredential } from "./auth.js?v=20261219-2";
 import { initializeMap, addServiceLayers, displayImported, displayDemo, clearDemo, setMockedVisible, focusRecord, startPointSelection, cancelPointSelection, setPlacementPreview, clearPlacementPreview, restoreListView, captureResourceReportMap, serviceResourceSymbol, serviceFacilitySymbolUrl } from "./map.js?v=20261219-1";
 import { queryAllFeatures, resourceFromFeature, facilityFromFeature } from "./service-data.js";
 import { FACILITY_FIELDS, additionalFacilityFields, buildFacilityFeature, deleteWarningModel, facilityEditGate, facilityValuesFromRecord, geometryCompatibility, inferFacilityBindings, selectConfidentAddressMatch } from "./facility-editing.js";
@@ -19,7 +19,7 @@ import { buildInventoryReportPdf, loadPdfImage } from "./report-pdf.js?v=2026110
 import { buildGapStatusReportPdf, buildGapSummaryReportPdf } from "./gap-report-pdf.js?v=20261106-2";
 import { getNerisState, initializeNeris, setNerisVisible } from "./neris.js?v=20261214-16";
 import { initializeGuidedTour } from "./guided-tour.js?v=20261214-2";
-import { authenticateTeamsOAuth, createTeamsSessionRecovery } from "./teams-oauth.js?v=20261219-4";
+import { authenticateTeamsOAuth, createTeamsSessionRecovery } from "./teams-oauth.js?v=20261219-5";
 
 const state = {
   config: null,
@@ -59,6 +59,7 @@ let teamsRetryButton;
 let setTeamsAuthBusy;
 let teamsAuthBusy = false;
 let teamsConnected = false;
+let teamsAuthInProgress = false;
 
 function cacheElements() {
   ["workspace", "inventoryResizeHandle", "systemStatus", "authStatus", "serviceStatus", "sessionChip", "sessionDot", "sessionUser", "sessionState", "signInButton", "signOutButton", "demoButton", "reportType", "exportReportButton", "resourceSearch", "sourceFilter", "facilityFilter", "cityFilter", "zipFilter", "clearFilters", "activeFilters", "bulkFacility", "bulkPreview", "bulkStatus", "applyBulkFacility", "bulkToggle", "bulkContent", "resetSortOrder", "selectedCount", "selectAllVisible", "resourceRows", "facilityRows", "addFacilityButton", "inventoryCount", "resourceCount", "facilityCount", "resourceTab", "facilityTab", "nerisTab", "resourcePanel", "facilityPanel", "nerisPanel", "detailPanel", "detailClose", "detail", "verifiedRecords", "verifiedQuantity", "importedRecords", "importedQuantity", "coverageMetric", "mockedToggle", "lastUpdated", "mapMessage", "toastRegion", "removeFacilityDialog", "removeFacilityMessage", "confirmRemoveFacility", "cancelRemoveFacility"].forEach((id) => { elements[id] = byId(id); });
@@ -824,7 +825,7 @@ function bindEvents() {
       if (teamsAuthBusy) return;
       setTeamsAuthBusy(true);
       try {
-        await window.__testTeamsAuth();
+        await signInToTeams();
       } finally {
         setTeamsAuthBusy(false);
       }
@@ -1025,63 +1026,74 @@ async function initializeTeams() {
     return false;
   }
 }
+
+async function signInToTeams() {
+  if (teamsAuthInProgress) throw new Error("Teams authentication is already in progress.");
+  teamsAuthInProgress = true;
+  try {
+    const result = await authenticateTeamsOAuth({
+      teams: window.microsoftTeams,
+      storage: window.localStorage,
+      crypto: window.crypto,
+      fetcher: window.fetch.bind(window),
+      origin: window.location.origin
+    });
+
+    const registration = await registerTeamsCredential(result);
+    if (!registration.registered) throw new Error("ArcGIS credential registration failed.");
+
+    if (teamsSessionRecovery) {
+      try {
+        teamsSessionRecovery.remember();
+      } catch {
+        toast("Signed in, but the previous-session flag could not be saved.", "error");
+      }
+    }
+    state.signedIn = true;
+    state.user = await getAuthenticatedUser();
+    presentSession();
+    await loadOperationalData();
+    return true;
+  } catch {
+    console.error("Teams ArcGIS authentication failed.");
+    toast("Teams ArcGIS authentication failed or was cancelled.", "error");
+    return false;
+  } finally {
+    teamsAuthInProgress = false;
+  }
+}
+
 async function main() {
   cacheElements();
   elements.signInButton.disabled = true;
   initializeInventoryResizer({ workspace: elements.workspace, handle: elements.inventoryResizeHandle });
   bindEvents();
   setInventoryType(state.inventoryType);
-teamsConnected = await initializeTeams();
-setTeamsMode(teamsConnected);
+  teamsConnected = await initializeTeams();
+  setTeamsMode(teamsConnected);
   if (teamsConnected) {
-    const testButton = document.createElement("button");
-    testButton.id = "teamsAuthTestButton";
-testButton.type = "button";
-testButton.textContent = "Test Teams Auth";
-testButton.className = "btn";
-testButton.style.marginRight = "8px";
-    // Prevent Teams OAuth before ArcGIS initialization.
-testButton.disabled = true;
-const retryButton = document.createElement("button");
-retryButton.type = "button";
-retryButton.className = "btn";
-retryButton.textContent = "Retry previous session";
-retryButton.hidden = true;
-retryButton.disabled = true;
-teamsRetryButton = retryButton;
-let teamsAuthInProgress = false;
-try {
-  teamsSessionRecovery = createTeamsSessionRecovery({
-    storage: window.sessionStorage,
-    checkCredential: checkExistingTeamsCredential,
-    authenticate: () => window.__testTeamsAuth()
-  });
-} catch {
-  toast("Previous Teams session retry is unavailable because session storage is blocked.", "error");
-}
-setTeamsAuthBusy = (busy) => {
-  teamsAuthBusy = busy;
-  testButton.disabled = busy || state.signedIn;
-  retryButton.disabled = busy;
-  elements.signInButton.disabled = busy || !state.oauthConfigured;
-  elements.signOutButton.disabled = busy;
-};
-
-testButton.addEventListener("click", async () => {
-  if (teamsAuthBusy) return;
-  testButton.textContent = "Test clicked";
-  setTeamsAuthBusy(true);
-
-  try {
-    await window.__testTeamsAuth();
-    
-  } catch (error) {
-    testButton.textContent = "Test failed";
-    console.error("Teams authentication test:", error);
-  } finally {
-    setTeamsAuthBusy(false);
-  }
-});
+    const retryButton = document.createElement("button");
+    retryButton.type = "button";
+    retryButton.className = "btn";
+    retryButton.textContent = "Retry previous session";
+    retryButton.hidden = true;
+    retryButton.disabled = true;
+    teamsRetryButton = retryButton;
+    try {
+      teamsSessionRecovery = createTeamsSessionRecovery({
+        storage: window.sessionStorage,
+        checkCredential: checkExistingTeamsCredential,
+        authenticate: signInToTeams
+      });
+    } catch {
+      toast("Previous Teams session retry is unavailable because session storage is blocked.", "error");
+    }
+    setTeamsAuthBusy = (busy) => {
+      teamsAuthBusy = busy;
+      retryButton.disabled = busy;
+      elements.signInButton.disabled = busy || !state.oauthConfigured;
+      elements.signOutButton.disabled = busy;
+    };
 
     retryButton.addEventListener("click", async () => {
       if (teamsAuthBusy) return;
@@ -1101,66 +1113,8 @@ testButton.addEventListener("click", async () => {
       }
     });
 
-elements.signInButton.before(retryButton, testButton);
- window.__testTeamsAuth = async () => {
-  const button = document.querySelector("#teamsAuthTestButton");
-
-  if (teamsAuthInProgress) throw new Error("Teams authentication is already in progress.");
-  teamsAuthInProgress = true;
-  try {
-    if (button) {
-      button.textContent = "Authenticating with ArcGIS...";
-    }
-
-    const result = await authenticateTeamsOAuth({
-      teams: window.microsoftTeams,
-      storage: window.localStorage,
-      crypto: window.crypto,
-      fetcher: window.fetch.bind(window),
-      origin: window.location.origin
-    });
-
-    const registration = await registerTeamsCredential(result);
-
-    if (!registration.registered) {
-  throw new Error("ArcGIS credential registration failed.");
+    elements.signInButton.before(retryButton);
   }
-
-    if (teamsSessionRecovery) {
-      try {
-        teamsSessionRecovery.remember();
-      } catch {
-        toast("Signed in, but the previous-session flag could not be saved.", "error");
-      }
-    }
-// Update the application after successful Teams OAuth.
-state.signedIn = true;
-state.user = await getAuthenticatedUser();
-presentSession();
-await loadOperationalData();
-
-    if (button) {
-      button.textContent = "ArcGIS credential registered";
-    }
-
-    return true;
-
-  } catch (error) {
-    if (button) {
-      button.textContent = "ArcGIS authentication failed";
-    }
-
-    // Do not log the raw error or authentication response.
-    console.error("Teams ArcGIS authentication failed.");
-    toast("Teams ArcGIS authentication failed or was cancelled.", "error");
-
-      return false;
-  } finally {
-    teamsAuthInProgress = false;
-  }
-};
-
-} // Close if (teamsConnected)
 
   try {
     state.config = await loadConfig("./config/app.json");
@@ -1195,8 +1149,6 @@ await loadOperationalData();
       getNerisState
     };
     await attemptInitialAccess();
-    const teamsAuthButton = document.getElementById("teamsAuthTestButton");
-    if (teamsAuthButton) teamsAuthButton.disabled = false;
     if (teamsRetryButton) teamsRetryButton.disabled = false;
     if (setTeamsAuthBusy) setTeamsAuthBusy(false);
     renderAll();

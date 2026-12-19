@@ -71,9 +71,18 @@ test("build allowlist publishes settings and runtime modules without CSV", async
   assert.match(build, /"src\/panel-resize\.js"/);
   assert.match(build, /"src\/teams-oauth\.js"/);
   assert.doesNotMatch(build, /teams-storage-diagnostic/);
+  assert.doesNotMatch(build, /teams-auth-test/);
   assert.match(build, /assets\/resource-icons\/tower-broadcast\.svg/);
   assert.match(build, /FONT-AWESOME-LICENSE\.txt/);
   assert.doesNotMatch(build, /\.csv["']/i);
+});
+
+test("Teams sign-in and retry use the production flow without a test control", async () => {
+  const app = await readFile(new URL("../src/app.js", import.meta.url), "utf8");
+  assert.doesNotMatch(app, /teamsAuthTestButton|__testTeamsAuth|Test Teams Auth/);
+  assert.match(app, /await signInToTeams\(\)/);
+  assert.match(app, /authenticate: signInToTeams/);
+  assert.match(app, /retryButton\.textContent = "Retry previous session"/);
 });
 
 test("Teams OAuth uses the production application's existing registration", async () => {
