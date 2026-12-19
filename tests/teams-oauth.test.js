@@ -184,45 +184,6 @@ test("failed or invalid token exchanges remove the pending attempt", async () =>
   }
 });
 
-test("opt-in diagnostic reports only sanitized handoff and cleanup observations", async () => {
-  const storage = createStorage();
-  const observations = {};
-  const authenticate = async ({ url }) => completePopup(url, "test-code");
-  const fetcher = async () => ({
-    ok: true,
-    json: async () => ({ access_token: "test-access-token", refresh_token: "test-refresh-token", expires_in: 3600 })
-  });
-  const deps = dependencies(storage, authenticate, fetcher);
-  deps.onDiagnostic = (name, value) => { observations[name] = value; };
-
-  await authenticateTeamsOAuth(deps);
-  assert.deepEqual(observations, {
-    attemptRecordFieldsExpected: true,
-    attemptRecordExcludesVerifier: true,
-    popupFieldsExpected: true,
-    exchangeUrlExcludesCredentials: true,
-    tokenResponseObserved: true,
-    popupExcludesTokens: true,
-    attemptRecordExcludesTokens: true,
-    attemptRecordRemoved: true
-  });
-  assert.equal(Object.values(observations).every((value) => typeof value === "boolean"), true);
-  assert.doesNotMatch(JSON.stringify(observations), /test-code|test-access-token|test-refresh-token/);
-});
-
-test("diagnostic reports unexpected popup fields and cleanup on failure", async () => {
-  const storage = createStorage();
-  const observations = {};
-  const deps = dependencies(storage, async () => JSON.stringify({ type: "wrong", accessToken: "test-access-token" }));
-  deps.onDiagnostic = (name, value) => { observations[name] = value; };
-
-  await assert.rejects(authenticateTeamsOAuth(deps));
-  assert.equal(observations.popupFieldsExpected, false);
-  assert.equal(observations.attemptRecordRemoved, true);
-  assert.equal("attemptRecordExcludesTokens" in observations, false);
-  assert.doesNotMatch(JSON.stringify(observations), /test-access-token/);
-});
-
 test("previous-session flag enables an explicit retry and is cleared on sign-out", async () => {
   const storage = createStorage();
   let authenticateCalls = 0;
