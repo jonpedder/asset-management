@@ -175,11 +175,24 @@ function servicePopupTemplate(layer, kind) {
   };
 }
 
+export function findServiceLayer(layers, config, layerIndex) {
+  const expectedUrl = `${config.serviceUrl.replace(/\/+$/, "")}/${Number(layerIndex)}`;
+  return layers.find((layer) => {
+    if (layer.type !== "feature") return false;
+    if (layer.url) return layer.url.replace(/\/+$/, "") === expectedUrl;
+    return Boolean(
+      config.featureServiceItemId &&
+      layer.portalItem?.id === config.featureServiceItemId &&
+      layer.layerId != null &&
+      Number(layer.layerId) === Number(layerIndex)
+    );
+  });
+}
+
 export async function addServiceLayers(config) {
   const FeatureLayer = await $arcgis.import("@arcgis/core/layers/FeatureLayer.js");
-  const findWebMapLayer = (title, layerIndex) => map.layers.find((layer) => layer.title === title || Number(layer.layerId) === Number(layerIndex));
-  let resourceLayer = findWebMapLayer("Resources", config.layers.resources);
-  let facilityLayer = findWebMapLayer("Facilities", config.layers.facilities);
+  let resourceLayer = findServiceLayer(map.layers, config, config.layers.resources);
+  let facilityLayer = findServiceLayer(map.layers, config, config.layers.facilities);
   const layersToAdd = [];
   // Prefer the Feature Service item so the symbology stored on the service is applied; fall back to the bare URL.
   const serviceSource = (layerIndex) => config.featureServiceItemId

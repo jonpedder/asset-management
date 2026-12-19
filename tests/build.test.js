@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { findServiceLayer } from "../src/map.js";
+import { teamsOAuth } from "../src/teams-oauth.js";
 
 test("browser entry modules are syntactically valid", () => {
   for (const relative of ["../src/app.js", "../src/settings.js", "../src/map.js"]) execFileSync(process.execPath, ["--check", fileURLToPath(new URL(relative, import.meta.url))]);
@@ -67,9 +69,18 @@ test("build allowlist publishes settings and runtime modules without CSV", async
   assert.match(build, /facility-management\.svg/);
   assert.match(build, /"src\/table-sort\.js"/);
   assert.match(build, /"src\/panel-resize\.js"/);
+  assert.match(build, /"src\/teams-oauth\.js"/);
+  assert.doesNotMatch(build, /teams-storage-diagnostic/);
   assert.match(build, /assets\/resource-icons\/tower-broadcast\.svg/);
   assert.match(build, /FONT-AWESOME-LICENSE\.txt/);
   assert.doesNotMatch(build, /\.csv["']/i);
+});
+
+test("Teams OAuth uses the production application's existing registration", async () => {
+  const config = JSON.parse(await readFile(new URL("../config/app.json", import.meta.url), "utf8"));
+  assert.equal(teamsOAuth.portalUrl, config.portalUrl.replace(/\/$/, ""));
+  assert.equal(teamsOAuth.clientId, config.oauth.clientId);
+  assert.equal(teamsOAuth.redirectUri, new URL("teams-oauth-callback.html", config.oauth.redirectUrl).href);
 });
 
 test("service symbology is authoritative and only locally overridden by explicit icon choices", async () => {
@@ -82,4 +93,18 @@ test("service symbology is authoritative and only locally overridden by explicit
   assert.match(map, /export function serviceResourceSymbol/);
   assert.match(app, /serviceResourceSymbol\(record\) \|\| resourceSymbolFor/);
   assert.match(app, /serviceFacilitySymbolUrl\(\) \|\| FACILITY_SYMBOL_URL/);
+});
+
+test("inventory layers are selected by service identity, not shared layer IDs or titles", () => {
+  const config = { serviceUrl: "https://example.test/inventory/FeatureServer/", featureServiceItemId: "inventory-item" };
+  const neris = { type: "feature", title: "Resources", layerId: 0, url: "https://example.test/neris/FeatureServer/0", portalItem: { id: "neris-item" } };
+  const resources = { type: "feature", layerId: 0, portalItem: { id: "inventory-item" } };
+  const facilities = { type: "feature", url: "https://example.test/inventory/FeatureServer/1/" };
+  const layers = [neris, resources, facilities];
+
+  assert.equal(findServiceLayer(layers, config, 0), resources);
+  assert.equal(findServiceLayer(layers, config, 1), facilities);
+  assert.equal(findServiceLayer([neris], config, 0), undefined);
+  assert.equal(findServiceLayer([{ ...neris, portalItem: { id: "inventory-item" } }], config, 0), undefined);
+  assert.equal(findServiceLayer([{ type: "feature", layerId: null, portalItem: { id: "inventory-item" } }], config, 0), undefined);
 });

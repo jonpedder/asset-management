@@ -3,272 +3,40 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
+  <meta name="referrer" content="no-referrer">
   <title>ArcGIS Teams OAuth Callback</title>
-  <script src="https://res.cdn.office.net/teams-js/2.2.0/js/MicrosoftTeams.min.js"></script>
-
+  <script>
+    let teamsOAuthQuery = window.location.search;
+    window.history.replaceState(null, "", window.location.pathname);
+  </script>
+  <script src="https://res.cdn.office.net/teams-js/2.19.0/js/MicrosoftTeams.min.js"></script>
   <style>
-    body {
-      font-family: system-ui, sans-serif;
-      background: #071824;
-      color: #f4f7f9;
-      padding: 30px;
-      line-height: 1.6;
-    }
-
-    h2 {
-      color: #f2a900;
-    }
-
-    #status {
-      padding: 15px;
-      background: #123247;
-      border: 1px solid #28495b;
-      border-radius: 6px;
-    }
-
-    .success {
-      border-color: #36b37e !important;
-      color: #36b37e;
-    }
-
-    .error {
-      border-color: #e05262 !important;
-      color: #ff8c98;
-    }
+    body { font-family: system-ui, sans-serif; background: #071824; color: #f4f7f9; padding: 30px; line-height: 1.6; }
+    h2 { color: #f2a900; }
+    #status { padding: 15px; background: #123247; border: 1px solid #28495b; border-radius: 6px; }
   </style>
 </head>
-
 <body>
-
   <h2>ArcGIS Authentication Callback</h2>
+  <p id="status" role="status">Validating ArcGIS authorization...</p>
+  <script type="module">
+    import { consumeTeamsOAuthResult } from "./src/teams-oauth.js?v=20261219-4";
 
-  <p id="status" role="status" aria-live="polite">
-    Validating ArcGIS authorization...
-  </p>
-
-  <script>
-    const PORTAL_URL =
-      "https://publicsafety.maps.arcgis.com";
-
-    const CLIENT_ID =
-      "2eURPxapfMdaZiS7";
-
-    const REDIRECT_URI =
-      "https://jonpedder.github.io/asset-management/teams-oauth-callback.html";
-
-    const STORAGE_KEY =
-      "asset-management-teams-pkce-v1";
-
-    const status = document.getElementById("status");
-
-    function showStatus(message, type = "") {
-      status.textContent = message;
-      status.className = type;
-    }
-
-    async function completeAuthentication() {
-      const params = new URLSearchParams(
-        window.location.search
-      );
-
-      const code = params.get("code");
-      const returnedState = params.get("state");
-      const oauthError = params.get("error");
-
-      // Remove authorization parameters from the browser URL.
-      window.history.replaceState(
-        null,
-        "",
-        window.location.pathname
-      );
-
+    try {
+      const result = consumeTeamsOAuthResult(window.sessionStorage, teamsOAuthQuery);
+      teamsOAuthQuery = "";
+      await microsoftTeams.app.initialize();
+      await microsoftTeams.authentication.notifySuccess(result);
+    } catch {
+      teamsOAuthQuery = "";
+      document.getElementById("status").textContent = "ArcGIS authentication failed.";
       try {
-        if (oauthError) {
-          throw new Error(
-            "ArcGIS authorization was denied or failed."
-          );
-        }
-
-        if (!code || !returnedState) {
-          throw new Error(
-            "No complete ArcGIS authorization response received."
-          );
-        }
-
-        const saved = sessionStorage.getItem(
-          STORAGE_KEY
-        );
-
-        if (!saved) {
-          throw new Error(
-            "OAuth session not found. The authentication window may have lost its session."
-          );
-        }
-
-        let session;
-
-        try {
-          session = JSON.parse(saved);
-        } catch {
-          throw new Error(
-            "Stored OAuth session is invalid."
-          );
-        }
-
-        const age = Date.now() - session.createdAt;
-
-        if (
-          returnedState !== session.state ||
-          typeof session.verifier !== "string" ||
-          !Number.isFinite(age) ||
-          age < 0 ||
-          age > 300000
-        ) {
-          throw new Error(
-            "OAuth state validation failed or the request expired."
-          );
-        }
-
-        showStatus(
-          "OAuth state validated. Requesting ArcGIS access token..."
-        );
-
-        const tokenUrl =
-          PORTAL_URL + "/sharing/rest/oauth2/token";
-
-        const body = new URLSearchParams();
-
-        body.set(
-          "grant_type",
-          "authorization_code"
-        );
-
-        body.set(
-          "client_id",
-          CLIENT_ID
-        );
-
-        body.set(
-          "code",
-          code
-        );
-
-        body.set(
-          "redirect_uri",
-          REDIRECT_URI
-        );
-
-        body.set(
-          "code_verifier",
-          session.verifier
-        );
-
-        body.set("f", "json");
-
-        const response = await fetch(tokenUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type":
-              "application/x-www-form-urlencoded"
-          },
-          body: body.toString(),
-          cache: "no-store",
-          credentials: "omit"
-        });
-
-        if (!response.ok) {
-          throw new Error(
-            "ArcGIS token endpoint returned HTTP " +
-            response.status
-          );
-        }
-
-        const result = await response.json();
-
-        if (result.error) {
-          throw new Error(
-            "ArcGIS rejected the authorization code exchange."
-          );
-        }
-
-        if (
-          typeof result.access_token !== "string" ||
-          !result.access_token ||
-          !Number.isFinite(Number(result.expires_in)) ||
-          Number(result.expires_in) <= 0
-        ) {
-          throw new Error(
-            "ArcGIS did not return a valid token response."
-          );
-        }
-
-        // Diagnostic only:
-        // Never display or log the access token.
-        // Do not transmit it to Teams yet.
-
-  // Prepare the short-lived ArcGIS credential for Teams.
-const expiresIn = Number(result.expires_in);
-const expiresAt = Date.now() + expiresIn * 1000;
-
-if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-  throw new Error("Invalid ArcGIS token expiration.");
-}
-
-const credentialResponse = {
-  type: "ARCGIS_OAUTH_CREDENTIAL",
-  version: 1,
-  portalUrl: PORTAL_URL,
-  clientId: CLIENT_ID,
-  accessToken: result.access_token,
-  expiresAt
-};
-
-showStatus(
-  "ArcGIS authentication successful. Returning credential to Teams...",
-  "success"
-);
-
-try {
-  await microsoftTeams.app.initialize();
-
-  await microsoftTeams.authentication.notifySuccess(
-    JSON.stringify(credentialResponse)
-  );
-
-} catch (teamsError) {
-  showStatus(
-    "ArcGIS authentication succeeded, but Teams credential handoff failed.",
-    "error"
-  );
-}
-
-} catch (error) {
-  showStatus(
-    error instanceof Error
-      ? error.message
-      : "ArcGIS authentication failed.",
-    "error"
-  );
-
-  console.error("ArcGIS Teams OAuth callback failed.");
-          // Notify Teams that authentication failed.
-  // Never transmit tokens or sensitive error details.
-  try {
-    await microsoftTeams.app.initialize();
-    microsoftTeams.authentication.notifyFailure("ARCGIS_OAUTH_FAILED");
-  } catch {
-    // Keep the error visible when no Teams parent is available.
-  }
-
-} finally {
-  // Remove temporary PKCE information.
-  sessionStorage.removeItem(STORAGE_KEY);
-}
-}
-
-completeAuthentication();
+        await microsoftTeams.app.initialize();
+        await microsoftTeams.authentication.notifyFailure("ARCGIS_OAUTH_FAILED");
+      } catch {
+        document.getElementById("status").textContent = "Authentication failed and could not notify Teams.";
+      }
+    }
   </script>
-
 </body>
 </html>
