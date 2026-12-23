@@ -15,6 +15,9 @@
     "redirectUrl": "https://jonpedder.github.io/asset-management/",
     "popupCallbackUrl": "https://jonpedder.github.io/asset-management/oauth-callback.html"
   },
+  "teamsSessionRecovery": {
+    "enabled": true
+  },
   "map": {
     "basemap": "dark-gray-vector",
     "center": {

@@ -7,6 +7,59 @@ export const teamsOAuth = Object.freeze({
 const attemptPrefix = "asset-management-teams-oauth-v1-";
 const attemptLifetime = 5 * 60 * 1000;
 const previousTeamsAuthKey = "asset-management-previous-teams-auth-v1";
+const refreshSessionKey = "asset-management-teams-arcgis-refresh-v1";
+const identityStorageKey = "asset-management-teams-identity-v1";
+// The refresh token is kept in browser storage, so ask ArcGIS for 12 hours instead of the 2-week default.
+export const refreshLifetimeMinutes = 720;
+
+export function saveTeamsIdentity(storage, identityManager) {
+  const serialized = JSON.stringify(identityManager.toJSON());
+  if (!serialized) throw new Error("ArcGIS credential state could not be serialized.");
+  storage.setItem(identityStorageKey, serialized);
+}
+
+export function hasTeamsIdentity(storage) {
+  return storage.getItem(identityStorageKey) !== null;
+}
+
+export function clearTeamsIdentity(storage) {
+  storage.removeItem(identityStorageKey);
+}
+
+export async function restoreTeamsIdentity({ storage, identityManager, verify }) {
+  const serialized = storage.getItem(identityStorageKey);
+  if (serialized === null) return null;
+  let saved;
+  try {
+    saved = JSON.parse(serialized);
+  } catch {
+    clearTeamsIdentity(storage);
+    return null;
+  }
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+    clearTeamsIdentity(storage);
+    return null;
+  }
+
+  identityManager.initialize(saved);
+  const credential = identityManager.findCredential(`${teamsOAuth.portalUrl}/sharing`);
+  let valid = false;
+  if (credential?.token && Number.isFinite(credential.expires) && credential.expires > Date.now() + 30000) {
+    try {
+      valid = await verify();
+    } catch (failure) {
+      // Keep the saved state so a temporary network failure does not force a new sign-in.
+      identityManager.destroyCredentials();
+      throw failure;
+    }
+  }
+  if (!valid) {
+    identityManager.destroyCredentials();
+    clearTeamsIdentity(storage);
+    return null;
+  }
+  return credential;
+}
 
 export function createTeamsSessionRecovery({ storage, checkCredential, authenticate }) {
   let pending = false;
@@ -28,6 +81,188 @@ export function createTeamsSessionRecovery({ storage, checkCredential, authentic
       }
     }
   };
+}
+
+function readRefreshSession(storage, allowExpired = false) {
+  const raw = storage.getItem(refreshSessionKey);
+  if (!raw) return null;
+
+  let session;
+  try {
+    session = JSON.parse(raw);
+  } catch {
+    storage.removeItem(refreshSessionKey);
+    throw new Error("Saved ArcGIS session data is invalid. Sign in again.");
+  }
+
+  if (
+    session?.version !== 1 ||
+    session.portalUrl !== teamsOAuth.portalUrl ||
+    session.clientId !== teamsOAuth.clientId ||
+    typeof session.refreshToken !== "string" ||
+    !session.refreshToken ||
+    !Number.isFinite(session.expiresAt)
+  ) {
+    storage.removeItem(refreshSessionKey);
+    return null;
+  }
+
+  if (!allowExpired && session.expiresAt <= Date.now() + 30000) {
+    storage.removeItem(refreshSessionKey);
+    return null;
+  }
+
+  return session;
+}
+
+export function storeTeamsRefreshSession(storage, credential) {
+  if (
+    credential?.portalUrl !== teamsOAuth.portalUrl ||
+    credential?.clientId !== teamsOAuth.clientId ||
+    typeof credential?.refreshToken !== "string" ||
+    !credential.refreshToken ||
+    !Number.isFinite(credential.refreshExpiresAt) ||
+    credential.refreshExpiresAt <= Date.now() + 30000
+  ) {
+    storage.removeItem(refreshSessionKey);
+    return false;
+  }
+
+  storage.setItem(refreshSessionKey, JSON.stringify({
+    version: 1,
+    portalUrl: teamsOAuth.portalUrl,
+    clientId: teamsOAuth.clientId,
+    refreshToken: credential.refreshToken,
+    expiresAt: Math.min(credential.refreshExpiresAt, Date.now() + refreshLifetimeMinutes * 60000)
+  }));
+  return true;
+}
+
+export function hasTeamsRefreshSession(storage) {
+  try {
+    return readRefreshSession(storage) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function clearTeamsRefreshSession(storage) {
+  storage.removeItem(refreshSessionKey);
+}
+
+export async function restoreTeamsOAuthSession({ storage, fetcher }) {
+  const session = readRefreshSession(storage);
+  if (!session) return null;
+
+  const body = new URLSearchParams({
+    grant_type: "refresh_token",
+    client_id: teamsOAuth.clientId,
+    refresh_token: session.refreshToken,
+    f: "json"
+  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+  let response;
+  try {
+    response = await fetcher(`${teamsOAuth.portalUrl}/sharing/rest/oauth2/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+      cache: "no-store",
+      credentials: "omit",
+      redirect: "error",
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!response.ok) {
+    if (response.status === 400 || response.status === 401) {
+      clearTeamsRefreshSession(storage);
+      return null;
+    }
+    throw new Error("ArcGIS session restoration request failed.");
+  }
+
+  const payload = await response.json();
+  if (payload?.error) {
+    if (payload.error.code === 400 || payload.error.code === 498 || payload.error.error === "invalid_grant") {
+      clearTeamsRefreshSession(storage);
+      return null;
+    }
+    throw new Error("ArcGIS session restoration failed.");
+  }
+
+  const lifetime = Number(payload?.expires_in);
+  const expiresAt = Date.now() + lifetime * 1000;
+  if (
+    typeof payload?.access_token !== "string" ||
+    !payload.access_token ||
+    !Number.isFinite(lifetime) ||
+    lifetime <= 30 ||
+    !Number.isFinite(expiresAt)
+  ) {
+    throw new Error("ArcGIS session restoration returned an invalid credential.");
+  }
+
+  if (typeof payload.refresh_token === "string" && payload.refresh_token) {
+    const refreshLifetime = Number(payload.refresh_token_expires_in);
+    const refreshExpiresAt = Date.now() + refreshLifetime * 1000;
+    if (!Number.isFinite(refreshLifetime) || refreshLifetime <= 30 || !Number.isFinite(refreshExpiresAt)) {
+      throw new Error("ArcGIS returned an invalid refresh credential.");
+    }
+    if (!storeTeamsRefreshSession(storage, {
+      portalUrl: teamsOAuth.portalUrl,
+      clientId: teamsOAuth.clientId,
+      refreshToken: payload.refresh_token,
+      refreshExpiresAt
+    })) {
+      throw new Error("ArcGIS refresh credential could not be saved.");
+    }
+  }
+
+  return {
+    type: "ARCGIS_OAUTH_CREDENTIAL",
+    version: 1,
+    portalUrl: teamsOAuth.portalUrl,
+    clientId: teamsOAuth.clientId,
+    accessToken: payload.access_token,
+    expiresAt
+  };
+}
+
+export async function revokeTeamsOAuthSession({ storage, fetcher }) {
+  const session = readRefreshSession(storage, true);
+  clearTeamsRefreshSession(storage);
+  if (!session) return;
+
+  const body = new URLSearchParams({
+    client_id: teamsOAuth.clientId,
+    auth_token: session.refreshToken,
+    token_type_hint: "refresh_token",
+    f: "json"
+  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+  let response;
+  try {
+    response = await fetcher(`${teamsOAuth.portalUrl}/sharing/rest/oauth2/revokeToken`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+      cache: "no-store",
+      credentials: "omit",
+      redirect: "error",
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!response.ok) throw new Error("ArcGIS refresh-token revocation request failed.");
+  const payload = await response.json();
+  if (payload?.success !== true) throw new Error("ArcGIS refresh-token revocation was not confirmed.");
 }
 
 function randomBase64Url(crypto) {
@@ -71,6 +306,7 @@ export function getTeamsAuthorizeUrl(storage, state) {
     redirect_uri: teamsOAuth.redirectUri,
     code_challenge: attempt.challenge,
     code_challenge_method: "S256",
+    expiration: String(refreshLifetimeMinutes),
     state
   };
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
@@ -104,7 +340,7 @@ export async function authenticateTeamsOAuth({ teams, storage, crypto, fetcher, 
   const key = `${attemptPrefix}${state}`;
   const startUrl = new URL("../teams-oauth-start.html", import.meta.url);
   const createdAt = Date.now();
-  startUrl.searchParams.set("v", "20261219-5");
+  startUrl.searchParams.set("v", "20261220-1");
   startUrl.hash = `${state}.${challenge}.${createdAt}`;
   let timer;
 
@@ -160,7 +396,7 @@ export async function authenticateTeamsOAuth({ teams, storage, crypto, fetcher, 
       }
       const expiresAt = Date.now() + lifetime * 1000;
       if (!Number.isFinite(expiresAt)) throw new Error("ArcGIS token expiration is invalid.");
-      return {
+      const credential = {
         type: "ARCGIS_OAUTH_CREDENTIAL",
         version: 1,
         portalUrl: teamsOAuth.portalUrl,
@@ -168,6 +404,15 @@ export async function authenticateTeamsOAuth({ teams, storage, crypto, fetcher, 
         accessToken: payload.access_token,
         expiresAt
       };
+      if (typeof payload.refresh_token === "string" && payload.refresh_token) {
+        const refreshLifetime = Number(payload.refresh_token_expires_in);
+        if (!Number.isFinite(refreshLifetime) || refreshLifetime <= 30) {
+          throw new Error("ArcGIS returned an invalid refresh credential.");
+        }
+        credential.refreshToken = payload.refresh_token;
+        credential.refreshExpiresAt = Date.now() + refreshLifetime * 1000;
+      }
+      return credential;
     } finally {
       clearTimeout(exchangeTimer);
     }

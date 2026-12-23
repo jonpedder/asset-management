@@ -11,11 +11,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
   <link rel="stylesheet" href="./styles/app.css?v=20261214-14">
+  <link rel="stylesheet" href="./styles/auth-gate.css">
   <script src="https://res.cdn.office.net/teams-js/2.19.0/js/MicrosoftTeams.min.js"></script>
   <script type="module" src="https://js.arcgis.com/5.1/"></script>
-  <script type="module" src="./src/app.js?v=20261219-5"></script>
+  <script type="module" src="./src/app.js?v=20261221-3"></script>
 </head>
 <body>
+  <section id="authGate" class="auth-gate" aria-labelledby="gateTitle">
+    <div class="auth-gate-card">
+      <h1 id="gateTitle">Asset Management</h1>
+      <p>Sign in with ArcGIS to open the application.</p>
+      <button id="signInButton" type="button" disabled>Sign in</button>
+      <p id="gateError" role="alert"></p>
+    </div>
+  </section>
+  <div id="appContent" hidden inert>
   <a class="skip-link" href="#workspace">Skip to operational workspace</a>
   <header class="app-header">
     <div class="brand" aria-label="Asset Management">
@@ -27,7 +37,7 @@
       <div class="header-report-group" aria-label="Reports"><label for="reportType">Reports</label><select id="reportType" disabled><option value="" selected>Select report</option><option value="summary">Summary report</option><option value="gap-summary">Inventory &amp; gap summary</option><option value="facility">Resources at a facility</option><option value="available">Resources available</option><option value="gap-status">Inventory &amp; gap status</option></select><button id="exportReportButton" class="btn btn-primary report-pdf-button" type="button" disabled>PDF</button></div>
       <nav class="operational-nav" aria-label="Operational navigation"><a class="btn nav-button nav-current" href="./index.html" aria-current="page">Inventory map</a><a class="btn nav-button" href="https://jonpedder.github.io/resource-asset-management/index.html" target="_blank" rel="noopener noreferrer" aria-label="Open Resource Request app in a new tab">Resource Request</a><button class="btn" id="demoButton" type="button" hidden>Open invented demo</button></nav>
       <div class="header-data-status" role="status" aria-live="polite">
-        <span class="header-data-line"><strong>Data:</strong> <span id="serviceStatus">Anonymous access attempt pending</span></span>
+        <span class="header-data-line"><strong>Data:</strong> <span id="serviceStatus">Waiting for authentication</span></span>
         <span id="lastUpdated">Not loaded</span>
         <span id="systemStatus" class="sr-only" data-tone="busy">Initializing</span>
         <span id="authStatus" class="sr-only">Checking…</span>
@@ -36,7 +46,6 @@
         <span id="sessionDot" class="session-dot" aria-hidden="true"></span>
         <span><strong id="sessionUser">Not signed in</strong><small id="sessionState">Authentication required</small></span>
       </div>
-      <button class="btn" id="signInButton" type="button">Sign in</button>
       <button class="btn btn-quiet" id="signOutButton" type="button" hidden>Sign out</button>
       <a id="settingsLink" class="btn nav-button settings-cog-link" href="./settings.html" aria-label="Open Settings, CSV import, and Help" title="Settings, Import & Help"><svg class="settings-cog" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.8 7.8 0 0 0 .05-1 7.8 7.8 0 0 0-.05-1l2.1-1.65-2-3.46-2.58 1.04a7.6 7.6 0 0 0-1.73-1L14.8 3h-4l-.4 2.93a7.6 7.6 0 0 0-1.73 1L6.1 5.89l-2 3.46L6.2 11a7.8 7.8 0 0 0-.05 1 7.8 7.8 0 0 0 .05 1l-2.1 1.65 2 3.46 2.58-1.04a7.6 7.6 0 0 0 1.73 1l.4 2.93h4l.4-2.93a7.6 7.6 0 0 0 1.73-1l2.58 1.04 2-3.46L19.4 13ZM12.8 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg><span class="sr-only">Settings</span></a>
     </div>
@@ -172,5 +181,6 @@
     <form method="dialog"><h2 id="removeFacilityTitle">Remove facility?</h2><p id="removeFacilityMessage"></p><p><strong>This service write is permanent.</strong></p><div class="dialog-actions"><button id="cancelRemoveFacility" class="btn btn-quiet" type="button">Cancel</button><button id="confirmRemoveFacility" class="btn btn-danger" type="button">Confirm removal</button></div></form>
   </dialog>
   <div id="toastRegion" class="toast-region" aria-live="polite"></div>
+  </div>
 </body>
 </html>

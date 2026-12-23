@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Asset Management for Teams</title>
+  <script src="https://res.cdn.office.net/teams-js/2.19.0/js/MicrosoftTeams.min.js"></script>
+  <script type="module" src="https://js.arcgis.com/5.1/"></script>
+  <link rel="stylesheet" href="./styles/auth-gate.css">
+  <script type="module" src="./src/teams-host.js?v=20261223-2"></script>
+</head>
+<body class="auth-host">
+  <section id="authGate" class="auth-gate" aria-labelledby="gateTitle">
+    <div class="auth-gate-card">
+      <h1 id="gateTitle">Asset Management</h1>
+      <p id="gateMessage">Sign in with ArcGIS to open the application.</p>
+      <button id="signIn" type="button" disabled>Sign in with ArcGIS</button>
+      <p id="gateError" role="alert"></p>
+    </div>
+  </section>
+  <iframe id="appFrame" title="Asset Management for Teams" hidden></iframe>
+</body>
+</html>

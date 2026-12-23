@@ -37,13 +37,13 @@ test("settings runtime inspects, maps, previews, normalizes, and stages the sele
   assert.match(source, /settingsCsvFile.*change.*inspectSelectedFile/);
   assert.match(source, /function renderResourceIconCards/); assert.match(source, /RESOURCE_SYMBOLS\.map/); assert.match(source, /catalog:/); assert.match(source, /file\.size > 102400/); assert.match(source, /facilityIconUrl/);
   assert.match(source, /webMapItemId/); assert.match(source, /webMapUrl/);
-  assert.match(source, /function confirmGeocoding/); assert.match(source, /buildGeocodePlan\(normalized\)/); assert.match(source, /addressesToLocations/); assert.match(source, /Geocoding uses ArcGIS credits/); assert.match(source, /location\.assign\("\.\/index\.html"\)/);
+  assert.match(source, /function confirmGeocoding/); assert.match(source, /buildGeocodePlan\(normalized\)/); assert.match(source, /addressesToLocations/); assert.match(source, /Geocoding uses ArcGIS credits/); assert.match(source, /location\.assign\(appPageUrl\("\.\/index\.html"\)\)/);
 });
 
 test("main page has no import dialog and places a square settings cog at the far right", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.doesNotMatch(html, /id="importButton"/); assert.doesNotMatch(html, /id="importDialog"/); assert.doesNotMatch(html, /id="csvFile"/);
-  assert.match(html, /id="reportType"[\s\S]*class="operational-nav"[\s\S]*id="serviceStatus"[\s\S]*id="lastUpdated"[\s\S]*id="sessionChip"[\s\S]*id="signInButton"[\s\S]*id="signOutButton"[\s\S]*id="settingsLink"/); assert.match(html, /class="settings-cog"/); assert.match(html, /class="sr-only">Settings<\/span>/); assert.match(html, /class="header-powered">Powered by ArcGIS Maps SDK for JavaScript/);
+  assert.match(html, /id="reportType"[\s\S]*class="operational-nav"[\s\S]*id="serviceStatus"[\s\S]*id="lastUpdated"[\s\S]*id="sessionChip"[\s\S]*id="signOutButton"[\s\S]*id="settingsLink"/); assert.match(html, /class="settings-cog"/); assert.match(html, /class="sr-only">Settings<\/span>/); assert.match(html, /class="header-powered">Powered by ArcGIS Maps SDK for JavaScript/);
   assert.doesNotMatch(html, /class="status-strip"/); assert.match(html, /class="header-data-status"/);
   assert.match(html, /Inventory map<\/a><a class="btn nav-button" href="https:\/\/jonpedder\.github\.io\/resource-asset-management\/index\.html"/); assert.match(html, /Resource Request<\/a>/); assert.match(html, /aria-label="Open Resource Request app in a new tab"/);
   assert.match(html, /id="resourceTab"[\s\S]*id="resourceCount"[\s\S]*id="facilityTab"[\s\S]*id="facilityCount"/);

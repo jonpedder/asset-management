@@ -1,3 +1,5 @@
+import { appPageUrl } from "./teams-child.js";
+
 const STORAGE_KEY = 'asset-management-guided-tour-v1';
 const MAIN_URL = './index.html?tour=1';
 const SETTINGS_URL = './settings.html?tour=1#demo-video-guide';
@@ -39,7 +41,7 @@ const readState = () => { try { const state=JSON.parse(localStorage.getItem(STOR
 const writeState = state => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 const clearState = () => localStorage.removeItem(STORAGE_KEY);
 
-export function startGuidedTour() { writeState({active:true,index:0}); location.assign(MAIN_URL); }
+export function startGuidedTour() { writeState({active:true,index:0}); location.assign(appPageUrl(MAIN_URL)); }
 
 function click(id) { document.getElementById(id)?.click(); }
 function ensureInventedDemo() {
@@ -60,7 +62,7 @@ function runAction(action) {
   if (['settingsTab','configurationTab','helpTab','videoTab'].includes(action)) click(action);
 }
 
-function navigateToStep(index) { const step=steps[index]; writeState({active:true,index}); location.assign(step.page === 'main' ? MAIN_URL : SETTINGS_URL); }
+function navigateToStep(index) { const step=steps[index]; writeState({active:true,index}); location.assign(appPageUrl(step.page === 'main' ? MAIN_URL : SETTINGS_URL)); }
 function resolveTarget(target) { const selectors=Array.isArray(target)?target:[target]; for (const selector of selectors) { const node=document.querySelector(selector); if (node) return node; } return null; }
 
 export function initializeGuidedTour({page}) {

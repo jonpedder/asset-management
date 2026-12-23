@@ -89,7 +89,8 @@ test("Teams OAuth uses the production application's existing registration", asyn
   const config = JSON.parse(await readFile(new URL("../config/app.json", import.meta.url), "utf8"));
   assert.equal(teamsOAuth.portalUrl, config.portalUrl.replace(/\/$/, ""));
   assert.equal(teamsOAuth.clientId, config.oauth.clientId);
-  assert.equal(teamsOAuth.redirectUri, new URL("teams-oauth-callback.html", config.oauth.redirectUrl).href);
+  assert.equal(teamsOAuth.clientId, "2eURPxapfMdaZiS7");
+  assert.equal(teamsOAuth.redirectUri, "https://jonpedder.github.io/asset-management/teams-oauth-callback.html");
 });
 
 test("service symbology is authoritative and only locally overridden by explicit icon choices", async () => {

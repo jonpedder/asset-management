@@ -6,9 +6,11 @@ import { normalizeImportedRecord } from "./normalize.js";
 import { clearImportSession, readImportSession, saveImportSession } from "./import-session.js";
 import { RESOURCE_SYMBOLS } from "./resource-symbols.js?v=20261106-4";
 import { FACILITY_SYMBOL_URL } from "./facility-symbols.js?v=20261106-2";
-import { initializeAuth } from "./auth.js";
+import { getAuthenticatedUser, initializeAuth, registerTeamsCredential, setTeamsMode, signIn } from "./auth.js?v=20261219-3";
+import { authenticateTeamsOAuth } from "./teams-oauth.js?v=20261219-6";
+import { appPageUrl, assertHostedConfig, isHostedPage } from "./teams-child.js";
 import { applyGeocodeCandidates, buildGeocodePlan } from "./import-geocoding.js?v=20261106-1";
-import { initializeGuidedTour, startGuidedTour } from "./guided-tour.js?v=20261214-2";
+import { initializeGuidedTour, startGuidedTour } from "./guided-tour.js?v=20261219-7";
 
 const $ = (id) => document.getElementById(id);
 const defaults = {
@@ -304,7 +306,7 @@ async function stageImport(event) {
     const locationMessage = geocodeResult ? ` ${geocodeResult.geocoded} resource${geocodeResult.geocoded === 1 ? "" : "s"} geocoded; ${geocodeResult.unresolved} unresolved.` : "";
     renderImportSession(payload, `${payload.records.length} rows loaded from header row ${headerRow}; ${ignoredRows} scaffolding or non-data rows ignored.${locationMessage} The normalized records are staged only for this tab/session.`);
     announce(`Staged ${payload.records.length} inventory rows for the map.${locationMessage}`);
-    if (geocodeResult) setTimeout(() => location.assign("./index.html"), 900);
+    if (geocodeResult) setTimeout(() => location.assign(appPageUrl("./index.html")), 900);
   } catch (error) {
     feedback.className = "feedback error";
     feedback.textContent = error.message;
@@ -394,13 +396,52 @@ $("downloadHelpPdf").addEventListener("click", downloadHelp);
 $("startInteractiveDemo").addEventListener("click", startGuidedTour);
 const tabForHash = () => location.hash === "#demo-video-guide" ? "video" : location.hash === "#help" ? "help" : location.hash === "#configuration" ? "configuration" : "settings";
 setTab(tabForHash());
-initializeGuidedTour({ page:"settings" });
 window.addEventListener("hashchange", () => setTab(tabForHash()));
 
 (async () => {
   try {
     const loaded = await loadConfig();
-    populate(loaded);
-    try { authState = await initializeAuth(loaded); } catch { authState = { signedIn: false }; }
-  } catch (error) { announce(error.message, "error"); }
+    assertHostedConfig(loaded);
+    let teamsMode = false;
+    if (!isHostedPage() && window.microsoftTeams) {
+      try { await window.microsoftTeams.app.initialize(); teamsMode = true; }
+      catch { teamsMode = false; }
+    }
+    setTeamsMode(teamsMode || isHostedPage());
+    authState = await initializeAuth(loaded);
+    const showSettings = () => {
+      populate(loaded);
+      $("appContent").hidden = false;
+      $("appContent").inert = false;
+      $("authGate").hidden = true;
+      initializeGuidedTour({ page:"settings" });
+    };
+    const authenticate = async () => {
+      if (teamsMode) {
+        const result = await authenticateTeamsOAuth({
+          teams: window.microsoftTeams, storage: window.localStorage, crypto: window.crypto,
+          fetcher: window.fetch.bind(window), origin: window.location.origin
+        });
+        await registerTeamsCredential(result);
+      } else {
+        await signIn();
+      }
+      authState = { signedIn: true, user: await getAuthenticatedUser() };
+      showSettings();
+    };
+    $("gateSignIn").addEventListener("click", async () => {
+      $("gateSignIn").disabled = true;
+      $("gateError").textContent = "";
+      try { await authenticate(); }
+      catch { $("gateError").textContent = "Sign-in failed or was cancelled. Please try again."; }
+      finally { $("gateSignIn").disabled = false; }
+    });
+    $("gateSignIn").disabled = !authState.oauthConfigured;
+    if (!authState.oauthConfigured) $("gateError").textContent = "ArcGIS sign-in is not configured. Contact the app owner.";
+    else if (authState.signedIn) showSettings();
+    else if (isHostedPage()) await authenticate();
+  } catch (error) {
+    console.error("Settings authentication initialization failed", error);
+    $("gateError").textContent = "Unable to initialize ArcGIS sign-in. Reload and try again.";
+  }
 })();

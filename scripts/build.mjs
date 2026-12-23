@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const site = join(root, "site");
 const runtimeFiles = [
-  "index.html", "settings.html", "config.html", "oauth-callback.html", "teams-oauth-callback.html", "teams-oauth-start.html", "config/app.json", "styles/app.css",
+  "index.html", "settings.html", "config.html", "teams-host.html", "oauth-callback.html", "teams-oauth-callback.html", "teams-oauth-start.html", "config/app.json", "styles/app.css", "styles/auth-gate.css",
   
-  "src/app.js", "src/auth.js", "src/teams-oauth.js", "src/config.js", "src/csv.js", "src/demo.js", "src/format.js",
+  "src/app.js", "src/auth.js", "src/teams-oauth.js", "src/teams-child.js", "src/teams-host.js", "src/teams-host-bridge.js", "src/config.js", "src/csv.js", "src/demo.js", "src/format.js",
   "src/help-pdf.js", "src/guided-tour.js", "src/import-session.js", "src/inventory-operations.js", "src/location.js", "src/map.js", "src/normalize.js", "src/asset-editing.js", "src/facility-editing.js",
   "src/neris.js", "src/neris-discovery.js", "src/neris-filter.js", "src/neris-reference.js", "src/neris-symbols.js", "src/browser-location.js",
   "src/neris-contact.js", "src/neris-equipment.js", "src/neris-popup-pdf.js", "src/neris-report-pdf.js", "src/neris-department-popup.js", "src/neris-apparatus-symbols.js",

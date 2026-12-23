@@ -2,7 +2,7 @@ import { assignLocations } from "./location.js";
 import { readImportSession, updateImportSessionRecord, updateImportSessionRecords, validateImportSessionRecordUpdates } from "./import-session.js";
 import { additionalEditableFields, buildServiceUpdate, editorValuesFromRecord, extractFacilityAddress, inferFieldBindings, normalizedRecordPatch, serviceEditGate } from "./asset-editing.js";
 import { cleanSelectedIds, facilityFilterOptions, filterResourceRecords, planBulkFacilityAssignment, summarizeServiceUpdateResults } from "./inventory-operations.js";
-import { getAuthenticatedUser, initializeAuth, probeAnonymousAccess, signIn, signOut, setTeamsMode, registerTeamsCredential, checkExistingTeamsCredential } from "./auth.js?v=20261219-2";
+import { getAuthenticatedUser, initializeAuth, signIn, signOut, setTeamsMode, registerTeamsCredential, checkExistingTeamsCredential } from "./auth.js?v=20261219-3";
 import { initializeMap, addServiceLayers, displayImported, displayDemo, clearDemo, setMockedVisible, focusRecord, startPointSelection, cancelPointSelection, setPlacementPreview, clearPlacementPreview, restoreListView, captureResourceReportMap, serviceResourceSymbol, serviceFacilitySymbolUrl } from "./map.js?v=20261219-1";
 import { queryAllFeatures, resourceFromFeature, facilityFromFeature } from "./service-data.js";
 import { FACILITY_FIELDS, additionalFacilityFields, buildFacilityFeature, deleteWarningModel, facilityEditGate, facilityValuesFromRecord, geometryCompatibility, inferFacilityBindings, selectConfidentAddressMatch } from "./facility-editing.js";
@@ -18,8 +18,9 @@ import { availableResourcesReport, inventoryGapStatusReport, inventoryGapSummary
 import { buildInventoryReportPdf, loadPdfImage } from "./report-pdf.js?v=20261106-1";
 import { buildGapStatusReportPdf, buildGapSummaryReportPdf } from "./gap-report-pdf.js?v=20261106-2";
 import { getNerisState, initializeNeris, setNerisVisible } from "./neris.js?v=20261214-16";
-import { initializeGuidedTour } from "./guided-tour.js?v=20261214-2";
-import { authenticateTeamsOAuth, createTeamsSessionRecovery } from "./teams-oauth.js?v=20261219-5";
+import { initializeGuidedTour } from "./guided-tour.js?v=20261219-7";
+import { authenticateTeamsOAuth, createTeamsSessionRecovery } from "./teams-oauth.js?v=20261219-6";
+import { assertHostedConfig, createHostedOAuthResponse, isHostedPage, notifyHostSignOut, requestHostCredential } from "./teams-child.js?v=20261221-2";
 
 const state = {
   config: null,
@@ -61,6 +62,7 @@ let teamsAuthBusy = false;
 let teamsConnected = false;
 let teamsAuthInProgress = false;
 
+
 function cacheElements() {
   ["workspace", "inventoryResizeHandle", "systemStatus", "authStatus", "serviceStatus", "sessionChip", "sessionDot", "sessionUser", "sessionState", "signInButton", "signOutButton", "demoButton", "reportType", "exportReportButton", "resourceSearch", "sourceFilter", "facilityFilter", "cityFilter", "zipFilter", "clearFilters", "activeFilters", "bulkFacility", "bulkPreview", "bulkStatus", "applyBulkFacility", "bulkToggle", "bulkContent", "resetSortOrder", "selectedCount", "selectAllVisible", "resourceRows", "facilityRows", "addFacilityButton", "inventoryCount", "resourceCount", "facilityCount", "resourceTab", "facilityTab", "nerisTab", "resourcePanel", "facilityPanel", "nerisPanel", "detailPanel", "detailClose", "detail", "verifiedRecords", "verifiedQuantity", "importedRecords", "importedQuantity", "coverageMetric", "mockedToggle", "lastUpdated", "mapMessage", "toastRegion", "removeFacilityDialog", "removeFacilityMessage", "confirmRemoveFacility", "cancelRemoveFacility"].forEach((id) => { elements[id] = byId(id); });
 }
@@ -93,6 +95,10 @@ function presentSession(user = state.user) {
 }
 
 function toast(message, tone = "info") {
+  if (!byId("authGate").hidden) {
+    byId("gateError").textContent = message;
+    return;
+  }
   const node = document.createElement("div");
   node.className = `toast ${tone}`;
   node.setAttribute("role", tone === "error" ? "alert" : "status");
@@ -759,6 +765,17 @@ function consumeStagedImport() {
   if (records.length) elements.mapMessage.hidden = true;
 }
 
+async function registerHostedCredential() {
+  const hostedCredential = await requestHostCredential();
+  await registerTeamsCredential(createHostedOAuthResponse(hostedCredential, {
+    portalUrl: state.config.portalUrl,
+    clientId: state.config.oauth.clientId
+  }));
+  state.signedIn = true;
+  state.user = await getAuthenticatedUser();
+  presentSession();
+}
+
 async function loadOperationalData() {
   setStatus("Loading operational data", "busy");
   elements.mapMessage.hidden = false;
@@ -799,26 +816,6 @@ async function loadOperationalData() {
   }
 }
 
-async function attemptInitialAccess() {
-  if (state.signedIn) {
-    await loadOperationalData();
-    return;
-  }
-  const probe = await probeAnonymousAccess(`${state.config.serviceUrl}/${state.config.layers.resources}`);
-  if (probe.accessible) {
-    elements.authStatus.textContent = "Anonymous access";
-    await loadOperationalData();
-  } else {
-    elements.authStatus.textContent = state.oauthConfigured ? "Not signed in · OAuth available" : "Not signed in · OAuth not configured";
-    elements.serviceStatus.textContent = `Anonymous attempt did not load the private service (${probe.reason}).`;
-    elements.demoButton.hidden = false;
-    elements.mapMessage.hidden = false;
-    elements.mapMessage.innerHTML = "<strong>Sign-in may be required</strong><span>The anonymous attempt could not access the service. Staged CSV records still use deterministic mocked points.</span>";
-    setStatus("Authentication available", "warn");
-    consumeStagedImport();
-  }
-}
-
 function bindEvents() {
   elements.signInButton.addEventListener("click", async () => {
     if (teamsConnected) {
@@ -837,7 +834,7 @@ function bindEvents() {
       state.signedIn = true;
       state.user = await getAuthenticatedUser();
       presentSession();
-      await loadOperationalData();
+      await openAuthenticatedApp();
     } catch (error) {
       toast(`Sign-in failed: ${error.message}`, "error");
     } finally {
@@ -845,6 +842,7 @@ function bindEvents() {
     }
   });
   elements.signOutButton.addEventListener("click", () => {
+    if (notifyHostSignOut()) return;
     if (teamsSessionRecovery) {
       try {
         teamsSessionRecovery.clear();
@@ -1052,7 +1050,7 @@ async function signInToTeams() {
     state.signedIn = true;
     state.user = await getAuthenticatedUser();
     presentSession();
-    await loadOperationalData();
+    await openAuthenticatedApp();
     return true;
   } catch {
     console.error("Teams ArcGIS authentication failed.");
@@ -1063,14 +1061,40 @@ async function signInToTeams() {
   }
 }
 
+async function openAuthenticatedApp() {
+  if (!state.signedIn) throw new Error("Sign in before opening the application.");
+  byId("appContent").hidden = false;
+  byId("appContent").inert = false;
+  byId("authGate").hidden = true;
+  initializeInventoryResizer({ workspace: elements.workspace, handle: elements.inventoryResizeHandle });
+  const mapContext = await initializeMap(state.config, showDetail, { authenticated: true, getResources: allResourceRecords });
+  setMockedVisible(elements.mockedToggle.checked);
+  initializeNeris({ config: { ...state.config.neris, portalUrl: state.config.portalUrl, branding: state.config.branding }, ...mapContext })
+    .then((controller) => { state.nerisController = controller; })
+    .catch((error) => {
+      elements.nerisTab.hidden = true;
+      elements.nerisPanel.hidden = true;
+      console.warn("NERIS initialization failed", error);
+      toast(`NERIS public reference is unavailable: ${error.message}`, "error");
+    });
+  window.__app = {
+    version: "1.2.0-facility-crud-map-placement",
+    getState: () => ({ ...state, resources: [...state.resources], facilities: [...state.facilities], imported: [...state.imported] }),
+    loadOperationalData, showDetail, setMockedVisible, getNerisState
+  };
+  await loadOperationalData();
+  renderAll();
+  initializeGuidedTour({ page:"main" });
+}
+
 async function main() {
   cacheElements();
   elements.signInButton.disabled = true;
-  initializeInventoryResizer({ workspace: elements.workspace, handle: elements.inventoryResizeHandle });
   bindEvents();
   setInventoryType(state.inventoryType);
-  teamsConnected = await initializeTeams();
-  setTeamsMode(teamsConnected);
+  const hostedPage = isHostedPage();
+  teamsConnected = hostedPage ? false : await initializeTeams();
+  setTeamsMode(teamsConnected || hostedPage);
   if (teamsConnected) {
     const retryButton = document.createElement("button");
     retryButton.type = "button";
@@ -1104,7 +1128,7 @@ async function main() {
           state.signedIn = true;
           state.user = await getAuthenticatedUser();
           presentSession();
-          await loadOperationalData();
+          await openAuthenticatedApp();
         }
       } catch {
         toast("Could not retry the previous Teams session. Sign in again if needed.", "error");
@@ -1118,6 +1142,7 @@ async function main() {
 
   try {
     state.config = await loadConfig("./config/app.json");
+    assertHostedConfig(state.config);
     applyPresentation(state.config);
     byId("serviceItemId").textContent = state.config.featureServiceItemId;
     state.stagedImport = readImportSession();
@@ -1130,34 +1155,20 @@ async function main() {
     elements.authStatus.textContent = auth.signedIn ? "Authenticated session found" : auth.oauthConfigured ? "Not signed in · OAuth configured" : "OAuth not configured";
     elements.signInButton.disabled = !auth.oauthConfigured || teamsConnected;
     presentSession();
-    const mapContext = await initializeMap(state.config, showDetail, { authenticated: state.signedIn, getResources: allResourceRecords });
-    setMockedVisible(elements.mockedToggle.checked);
-    initializeNeris({ config: { ...state.config.neris, portalUrl: state.config.portalUrl, branding: state.config.branding }, ...mapContext })
-      .then((controller) => { state.nerisController = controller; })
-      .catch((error) => {
-        elements.nerisTab.hidden = true;
-        elements.nerisPanel.hidden = true;
-        console.warn("NERIS initialization failed", error);
-        toast(`NERIS public reference is unavailable: ${error.message}`, "error");
-      });
-    window.__app = {
-      version: "1.2.0-facility-crud-map-placement",
-      getState: () => ({ ...state, resources: [...state.resources], facilities: [...state.facilities], imported: [...state.imported] }),
-      loadOperationalData,
-      showDetail,
-      setMockedVisible,
-      getNerisState
-    };
-    await attemptInitialAccess();
+    const needsHostedCredential = hostedPage && !state.signedIn;
+    if (isHostedPage() && !state.signedIn) {
+      await registerHostedCredential();
+    }
+    if (state.signedIn) await openAuthenticatedApp();
     if (teamsRetryButton) teamsRetryButton.disabled = false;
     if (setTeamsAuthBusy) setTeamsAuthBusy(false);
-    renderAll();
-    initializeGuidedTour({ page:"main" });
   } catch (error) {
     setStatus("Initialization failed", "error");
     elements.serviceStatus.textContent = error.message;
     elements.mapMessage.hidden = false;
     elements.mapMessage.innerHTML = `<strong>Application could not initialize</strong><span>${escapeHtml(error.message)}</span>`;
+    const detail = isHostedPage() ? ` ${error.message || "Unknown error."}` : "";
+    byId("gateError").textContent = `Unable to initialize the application.${detail} Reload and try again.`;
     console.error("Application initialization failed", error);
   }
 }
