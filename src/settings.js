@@ -10,7 +10,7 @@ import { getAuthenticatedUser, initializeAuth, registerTeamsCredential, setTeams
 import { authenticateTeamsOAuth } from "./teams-oauth.js?v=20261219-6";
 import { appPageUrl, assertHostedConfig, isHostedPage } from "./teams-child.js";
 import { applyGeocodeCandidates, buildGeocodePlan } from "./import-geocoding.js?v=20261106-1";
-import { initializeGuidedTour, startGuidedTour } from "./guided-tour.js?v=20261219-7";
+import { initializeGuidedTour, startGuidedTour } from "./guided-tour.js?v=20261230-8";
 
 const $ = (id) => document.getElementById(id);
 const defaults = {

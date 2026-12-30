@@ -18,7 +18,7 @@ import { availableResourcesReport, inventoryGapStatusReport, inventoryGapSummary
 import { buildInventoryReportPdf, loadPdfImage } from "./report-pdf.js?v=20261106-1";
 import { buildGapStatusReportPdf, buildGapSummaryReportPdf } from "./gap-report-pdf.js?v=20261106-2";
 import { getNerisState, initializeNeris, setNerisVisible } from "./neris.js?v=20261214-16";
-import { initializeGuidedTour } from "./guided-tour.js?v=20261219-7";
+import { initializeGuidedTour } from "./guided-tour.js?v=20261230-8";
 import { authenticateTeamsOAuth, createTeamsSessionRecovery } from "./teams-oauth.js?v=20261219-6";
 import { assertHostedConfig, createHostedOAuthResponse, isHostedPage, notifyHostSignOut, requestHostCredential } from "./teams-child.js?v=20261221-2";
 
