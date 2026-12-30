@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071824">
   <title>Settings &amp; Help | Asset Management</title>
-  <link rel="stylesheet" href="./styles/app.css?v=20261214-14"><link rel="stylesheet" href="./styles/auth-gate.css"><script src="https://res.cdn.office.net/teams-js/2.19.0/js/MicrosoftTeams.min.js"></script><script type="module" src="https://js.arcgis.com/5.1/"></script><script type="module" src="./src/settings.js?v=20261219-7"></script>
+  <link rel="stylesheet" href="./styles/app.css?v=20261214-14">  <link rel="stylesheet" href="./styles/auth-gate.css?v=20261229-1"><script src="https://res.cdn.office.net/teams-js/2.19.0/js/MicrosoftTeams.min.js"></script><script type="module" src="https://js.arcgis.com/5.1/"></script><script type="module" src="./src/settings.js?v=20261229-1"></script>
 </head>
 <body class="settings-body">
-<section id="authGate" class="auth-gate" aria-labelledby="gateTitle"><div class="auth-gate-card"><h1 id="gateTitle">Asset Management Settings</h1><p>Sign in with ArcGIS to open Settings.</p><button id="gateSignIn" type="button" disabled>Sign in</button><p id="gateError" role="alert"></p></div></section>
+  <section id="authGate" class="auth-gate" data-state="checking" aria-label="ArcGIS sign-in"><div class="auth-gate-card"><div class="auth-gate-checking" role="status"><div class="auth-gate-spinner" aria-hidden="true"></div><h1>Opening Asset Management Settings</h1><p>Checking your ArcGIS session…</p></div><div class="auth-gate-signin"><h1 id="gateTitle">Sign in to continue</h1><p>Sign in with ArcGIS to open Asset Management Settings.</p><button id="gateSignIn" type="button" disabled>Sign in</button></div><p id="gateError" role="alert"></p></div></section>
 <div id="appContent" hidden inert>
 <a class="skip-link" href="#settingsMain">Skip to settings</a>
 <header class="app-header">

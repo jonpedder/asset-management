@@ -6,15 +6,22 @@
   <title>Asset Management for Teams</title>
   <script src="https://res.cdn.office.net/teams-js/2.19.0/js/MicrosoftTeams.min.js"></script>
   <script type="module" src="https://js.arcgis.com/5.1/"></script>
-  <link rel="stylesheet" href="./styles/auth-gate.css">
-  <script type="module" src="./src/teams-host.js?v=20261223-2"></script>
+  <link rel="stylesheet" href="./styles/auth-gate.css?v=20261229-1">
+  <script type="module" src="./src/teams-host.js?v=20261229-1"></script>
 </head>
 <body class="auth-host">
-  <section id="authGate" class="auth-gate" aria-labelledby="gateTitle">
+  <section id="authGate" class="auth-gate" data-state="restoring" aria-live="polite" aria-label="ArcGIS sign-in">
     <div class="auth-gate-card">
-      <h1 id="gateTitle">Asset Management</h1>
-      <p id="gateMessage">Sign in with ArcGIS to open the application.</p>
-      <button id="signIn" type="button" disabled>Sign in with ArcGIS</button>
+      <div class="auth-gate-checking" role="status">
+        <div class="auth-gate-spinner" aria-hidden="true"></div>
+        <h1>Asset Management</h1>
+        <p>Restoring your ArcGIS session…</p>
+      </div>
+      <div class="auth-gate-signin">
+        <h1 id="gateTitle">Asset Management</h1>
+        <p id="gateMessage">Sign in with your ArcGIS account to open the application.</p>
+        <button id="signIn" type="button" disabled>Sign in with ArcGIS</button>
+      </div>
       <p id="gateError" role="alert"></p>
     </div>
   </section>

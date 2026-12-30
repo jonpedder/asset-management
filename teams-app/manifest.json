@@ -1,0 +1,40 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.25/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.25",
+  "version": "1.0.0",
+  "id": "788ac574-b960-4efb-bf0b-91368b9b1ce7",
+  "developer": {
+    "name": "Jon Pedder",
+    "websiteUrl": "https://jonpedder.github.io/asset-management/",
+    "privacyUrl": "https://jonpedder.github.io/asset-management/teams-privacy.html",
+    "termsOfUseUrl": "https://jonpedder.github.io/asset-management/teams-terms.html"
+  },
+  "name": {
+    "short": "Asset Management",
+    "full": "Asset Management for Teams"
+  },
+  "description": {
+    "short": "Access Asset Management in Microsoft Teams.",
+    "full": "View and manage operational resource and facility inventory using your authorized ArcGIS account. Available actions depend on your service permissions."
+  },
+  "icons": { "outline": "outline.png", "color": "color.png" },
+  "accentColor": "#003B5C",
+  "staticTabs": [
+    {
+      "entityId": "asset-management",
+      "name": "Asset Management",
+      "contentUrl": "https://jonpedder.github.io/asset-management/teams-host.html",
+      "websiteUrl": "https://jonpedder.github.io/asset-management/index.html",
+      "scopes": ["personal"]
+    }
+  ],
+  "configurableTabs": [
+    {
+      "configurationUrl": "https://jonpedder.github.io/asset-management/config.html",
+      "canUpdateConfiguration": false,
+      "scopes": ["team"]
+    }
+  ],
+  "validDomains": ["jonpedder.github.io", "publicsafety.maps.arcgis.com"],
+  "supportsChannelFeatures": "tier1"
+}

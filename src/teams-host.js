@@ -7,8 +7,6 @@ const gate = document.getElementById("authGate");
 const frame = document.getElementById("appFrame");
 const button = document.getElementById("signIn");
 const error = document.getElementById("gateError");
-const message = document.getElementById("gateMessage");
-const signInMessage = message.textContent;
 const base = new URL("../", import.meta.url);
 const paths = ["index.html", "settings.html"].map((name) => new URL(name, base).pathname);
 let identityManager;
@@ -20,8 +18,7 @@ const renewalLead = 5 * 60 * 1000;
 const renewalRetryDelay = 60 * 1000;
 
 function setRestoring(restoring) {
-  message.textContent = restoring ? "Restoring your ArcGIS session..." : signInMessage;
-  button.hidden = restoring;
+  gate.dataset.state = restoring ? "restoring" : "signed-out";
 }
 
 try {
@@ -32,9 +29,10 @@ try {
 }
 
 try {
-  if (hasTeamsIdentity(window.localStorage) || hasTeamsRefreshSession(window.localStorage)) setRestoring(true);
+  setRestoring(hasTeamsIdentity(window.localStorage) || hasTeamsRefreshSession(window.localStorage));
 } catch {
   // Storage may be unavailable; fall back to the normal sign-in prompt.
+  setRestoring(false);
 }
 
 function currentCredential() {
@@ -165,6 +163,7 @@ async function signOut(reason) {
   frame.hidden = true;
   frame.removeAttribute("src");
   identityManager.destroyCredentials();
+  setRestoring(false);
   gate.hidden = false;
   button.disabled = reason !== "expired";
   error.textContent = reason === "expired" ? "Your session expired. Select Sign in to continue." : "";

@@ -85,6 +85,19 @@ test("Teams sign-in and retry use the production flow without a test control", a
   assert.match(app, /retryButton\.textContent = "Retry previous session"/);
 });
 
+test("sign-in gates show a session-check screen before the sign-in prompt", async () => {
+  const pages = await Promise.all(["../index.html", "../settings.html", "../teams-host.html"].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
+  for (const page of pages) {
+    assert.match(page, /class="auth-gate" data-state="(checking|restoring)"/);
+    assert.match(page, /class="auth-gate-checking" role="status"/);
+    assert.match(page, /class="auth-gate-signin"/);
+  }
+  const host = await readFile(new URL("../src/teams-host.js", import.meta.url), "utf8");
+  assert.match(host, /gate\.dataset\.state = restoring \? "restoring" : "signed-out"/);
+  const css = await readFile(new URL("../styles/auth-gate.css", import.meta.url), "utf8");
+  assert.match(css, /\[data-state="restoring"\]\) \.auth-gate-signin/);
+});
+
 test("Teams OAuth uses the production application's existing registration", async () => {
   const config = JSON.parse(await readFile(new URL("../config/app.json", import.meta.url), "utf8"));
   assert.equal(teamsOAuth.portalUrl, config.portalUrl.replace(/\/$/, ""));

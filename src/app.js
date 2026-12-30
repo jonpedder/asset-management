@@ -62,6 +62,9 @@ let teamsAuthBusy = false;
 let teamsConnected = false;
 let teamsAuthInProgress = false;
 
+function showGateSignedOut() {
+  byId("authGate").dataset.state = "signed-out";
+}
 
 function cacheElements() {
   ["workspace", "inventoryResizeHandle", "systemStatus", "authStatus", "serviceStatus", "sessionChip", "sessionDot", "sessionUser", "sessionState", "signInButton", "signOutButton", "demoButton", "reportType", "exportReportButton", "resourceSearch", "sourceFilter", "facilityFilter", "cityFilter", "zipFilter", "clearFilters", "activeFilters", "bulkFacility", "bulkPreview", "bulkStatus", "applyBulkFacility", "bulkToggle", "bulkContent", "resetSortOrder", "selectedCount", "selectAllVisible", "resourceRows", "facilityRows", "addFacilityButton", "inventoryCount", "resourceCount", "facilityCount", "resourceTab", "facilityTab", "nerisTab", "resourcePanel", "facilityPanel", "nerisPanel", "detailPanel", "detailClose", "detail", "verifiedRecords", "verifiedQuantity", "importedRecords", "importedQuantity", "coverageMetric", "mockedToggle", "lastUpdated", "mapMessage", "toastRegion", "removeFacilityDialog", "removeFacilityMessage", "confirmRemoveFacility", "cancelRemoveFacility"].forEach((id) => { elements[id] = byId(id); });
@@ -96,6 +99,7 @@ function presentSession(user = state.user) {
 
 function toast(message, tone = "info") {
   if (!byId("authGate").hidden) {
+    if (tone === "error") showGateSignedOut();
     byId("gateError").textContent = message;
     return;
   }
@@ -1168,9 +1172,11 @@ async function main() {
     elements.mapMessage.hidden = false;
     elements.mapMessage.innerHTML = `<strong>Application could not initialize</strong><span>${escapeHtml(error.message)}</span>`;
     const detail = isHostedPage() ? ` ${error.message || "Unknown error."}` : "";
+    showGateSignedOut();
     byId("gateError").textContent = `Unable to initialize the application.${detail} Reload and try again.`;
     console.error("Application initialization failed", error);
   }
+  if (!byId("authGate").hidden) showGateSignedOut();
 }
 
 main();

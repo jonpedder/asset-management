@@ -6,4 +6,9 @@
 .auth-gate-card button { padding: .7rem 1rem; background: #f2a900; color: #071824; border: 0; font-weight: bold; cursor: pointer; }
 .auth-gate-card button:disabled { opacity: .6; }
 .auth-gate-card [role="alert"] { color: #ffb2b2; }
+.auth-gate:is([data-state="checking"], [data-state="restoring"]) .auth-gate-signin,
+.auth-gate:not([data-state="checking"]):not([data-state="restoring"]) .auth-gate-checking { display: none; }
+.auth-gate-spinner { width: 2.25rem; height: 2.25rem; margin: 0 auto 1rem; border: 3px solid rgba(242, 169, 0, .25); border-top-color: #f2a900; border-radius: 50%; animation: auth-gate-spin .9s linear infinite; }
+@keyframes auth-gate-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .auth-gate-spinner { animation-duration: 2.5s; } }
 #appFrame { display: block; width: 100%; height: 100%; border: 0; }

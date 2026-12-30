@@ -11,17 +11,24 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
   <link rel="stylesheet" href="./styles/app.css?v=20261214-14">
-  <link rel="stylesheet" href="./styles/auth-gate.css">
+  <link rel="stylesheet" href="./styles/auth-gate.css?v=20261229-1">
   <script src="https://res.cdn.office.net/teams-js/2.19.0/js/MicrosoftTeams.min.js"></script>
   <script type="module" src="https://js.arcgis.com/5.1/"></script>
-  <script type="module" src="./src/app.js?v=20261221-3"></script>
+  <script type="module" src="./src/app.js?v=20261229-1"></script>
 </head>
 <body>
-  <section id="authGate" class="auth-gate" aria-labelledby="gateTitle">
+  <section id="authGate" class="auth-gate" data-state="checking" aria-label="ArcGIS sign-in">
     <div class="auth-gate-card">
-      <h1 id="gateTitle">Asset Management</h1>
-      <p>Sign in with ArcGIS to open the application.</p>
-      <button id="signInButton" type="button" disabled>Sign in</button>
+      <div class="auth-gate-checking" role="status">
+        <div class="auth-gate-spinner" aria-hidden="true"></div>
+        <h1>Opening Asset Management</h1>
+        <p>Checking your ArcGIS session…</p>
+      </div>
+      <div class="auth-gate-signin">
+        <h1 id="gateTitle">Sign in to continue</h1>
+        <p>Sign in with ArcGIS to open Asset Management.</p>
+        <button id="signInButton" type="button" disabled>Sign in</button>
+      </div>
       <p id="gateError" role="alert"></p>
     </div>
   </section>

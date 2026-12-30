@@ -444,4 +444,5 @@ window.addEventListener("hashchange", () => setTab(tabForHash()));
     console.error("Settings authentication initialization failed", error);
     $("gateError").textContent = "Unable to initialize ArcGIS sign-in. Reload and try again.";
   }
+  if (!$("authGate").hidden) $("authGate").dataset.state = "signed-out";
 })();
