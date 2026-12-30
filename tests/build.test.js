@@ -69,6 +69,7 @@ test("build allowlist publishes settings and runtime modules without CSV", async
   assert.match(build, /facility-management\.svg/);
   assert.match(build, /"src\/table-sort\.js"/);
   assert.match(build, /"src\/panel-resize\.js"/);
+  assert.match(build, /"src\/guided-tour-narration\.js"/);
   assert.match(build, /"src\/teams-oauth\.js"/);
   assert.doesNotMatch(build, /teams-storage-diagnostic/);
   assert.doesNotMatch(build, /teams-auth-test/);

@@ -88,8 +88,8 @@ test('tour keeps cross-page persistence and accessible keyboard behavior', async
   assert.match(source, /launcherId/);
   assert.match(source, /restore\?\.focus\(\)/);
   assert.match(source, /prefers-reduced-motion: reduce/);
-  assert.match(source, /Video reference · \$\{step\.video\}/);
-  assert.match(source, /\$\{step\.chapter\} · Step \$\{index\+1\} of/);
+  assert.match(source, /'Video reference · '\+step\.video/);
+  assert.match(source, /step\.chapter\+' · Step '\+\(index\+1\)\+' of '/);
 });
 
 test('Settings and Inventory wire the durable cross-page guided tour and responsive styles', async () => {
@@ -103,7 +103,37 @@ test('Settings and Inventory wire the durable cross-page guided tour and respons
   assert.match(css, /\.guided-tour-target/); assert.match(css, /\.guided-tour__video/);
   assert.match(css, /outline:4px solid #fff/); assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /max-height:calc\(100vh - 40px\)/); assert.match(css, /max-width:520px/);
-  assert.match(build, /src\/guided-tour\.js/); assert.match(build, /src\/guided-tour-target\.js/);
+  assert.match(build, /src\/guided-tour\.js/); assert.match(build, /src\/guided-tour-target\.js/); assert.match(build, /src\/guided-tour-narration\.js/);
   assert.match(docs, /no captions or transcript/i);
   assert.match(docs, /visual at approximately 30-second intervals/i);
+  assert.match(docs, /defaults to \*\*off\*\*/i);
+  assert.match(docs, /Web Speech API/);
+});
+
+test('all 23 steps provide concise custom narration without replacing visible copy', async () => {
+  const source = await readFile(new URL('src/guided-tour.js', root), 'utf8');
+  const narrations = [...source.matchAll(/narration:"([^"]+)"/g)].map(match => match[1]);
+  assert.equal(narrations.length, 23);
+  for (const narration of narrations) {
+    const words = narration.trim().split(/\s+/);
+    assert.ok(words.length >= 15 && words.length <= 55, `narration should remain conversational and bounded: ${words.length} words`);
+    assert.doesNotMatch(narration, /#[A-Za-z]|https?:|\b\d{1,2}:\d{2}\b/);
+  }
+  assert.match(source, /copy\.textContent=step\.text/);
+  assert.match(source, /currentNarration=.*\.narration/);
+});
+
+test('tour narration cancels for step controls, navigation, exit, finish, off, and unload', async () => {
+  const source = await readFile(new URL('src/guided-tour.js', root), 'utf8');
+  assert.match(source, /function navigateToStep\(index, narration\)[\s\S]*narration\?\.cancel\(\)/);
+  assert.match(source, /const render=async[\s\S]*narration\.cancel\(\)/);
+  assert.match(source, /narrationToggle\.addEventListener\('click',[\s\S]*narration\.cancel\(\)/);
+  assert.match(source, /back\.addEventListener\('click',[\s\S]*narration\.cancel\(\)/);
+  assert.match(source, /next\.addEventListener\('click',[\s\S]*narration\.cancel\(\)/);
+  assert.match(source, /exit\.addEventListener\('click',[\s\S]*narration\.cancel\(\)/);
+  assert.match(source, /beforeUnload=\(\)=>narration\.cancel\(\)/);
+  assert.match(source, /narrationActivated=false/);
+  assert.match(source, /narrationToggle\.addEventListener\('click',event=>[\s\S]*event\.isTrusted===false/);
+  assert.match(source, /Narration is on\. Select Replay current step/);
+  assert.match(source, /aria-modal','false'/);
 });
