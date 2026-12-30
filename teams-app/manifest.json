@@ -1,8 +1,8 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.25/MicrosoftTeams.schema.json",
   "manifestVersion": "1.25",
-  "version": "1.0.0",
-  "id": "788ac574-b960-4efb-bf0b-91368b9b1ce7",
+  "version": "1.0.5",
+  "id": "8b3dcc7c-c8f8-4712-9f12-812b09485c75",
   "developer": {
     "name": "Jon Pedder",
     "websiteUrl": "https://jonpedder.github.io/asset-management/",

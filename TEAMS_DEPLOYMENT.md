@@ -4,7 +4,7 @@ Asset Management runs in Teams as a personal tab and as a team channel tab, serv
 
 ## Package
 
-`teams-app/` holds the Teams app manifest (`manifest.json`, id `788ac574-b960-4efb-bf0b-91368b9b1ce7`) and its `color.png` (192×192) and `outline.png` (32×32) icons. To package it, zip those three files with nothing else and the files at the zip root:
+`teams-app/` holds the Teams app manifest (`manifest.json`, id `8b3dcc7c-c8f8-4712-9f12-812b09485c75`) and its `color.png` (192×192) and `outline.png` (32×32) icons. To package it, zip those three files with nothing else and the files at the zip root:
 
 ```powershell
 Compress-Archive -Path teams-app\manifest.json, teams-app\color.png, teams-app\outline.png -DestinationPath asset-management-teams.zip -Force
